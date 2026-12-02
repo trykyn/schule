@@ -1,0 +1,1519 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Davin übt">
+<meta name="theme-color" content="#F5F1E8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Davin übt</title>
+<style>
+/* 아이용 학습앱: 생쥐 Mimi, 과목 색(Deutsch 빨강 · Mathe 파랑), 둥근 글꼴, 눌리는 입체 버튼 */
+:root {
+  --bg: #FFF7EA; --paper: #FFFFFF; --ink: #2E2418; --mute: #8C7D69; --line: #F0E2CB; --soft: #FBEFDB; --shade: #EAD7B8;
+  --sun: #FFC531; --sun-d: #E3A20B; --sun-soft: #FFF0C2;
+  --de: #FF6B57; --de-d: #D9483A; --de-soft: #FFE4DD;
+  --ma: #3D8BEB; --ma-d: #2768BC; --ma-soft: #DFECFD;
+  --ok: #34B866; --ok-d: #24924E; --ok-soft: #DDF5E4; --no: #FF7A59; --no-d: #DD5535; --no-soft: #FFE6DE;
+  --c: var(--sun); --c-d: var(--sun-d); --c-soft: var(--sun-soft);
+  /* 예전 이름 (부모 화면 등) */
+  --acc: var(--sun); --acc-soft: var(--sun-soft); --acc-ink: #6B4E00;
+  --r: 22px;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+}
+.de { --c: var(--de); --c-d: var(--de-d); --c-soft: var(--de-soft); }
+.ma { --c: var(--ma); --c-d: var(--ma-d); --c-soft: var(--ma-soft); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; color: var(--ink); overflow: hidden; }
+body { font-family: Fredoka, "Avenir Next Rounded", "Avenir Next", system-ui, sans-serif; font-weight: 500;
+  background: var(--bg) radial-gradient(#F1E2C6 1.3px, transparent 1.4px) 0 0 / 26px 26px;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+#app { height: 100%; }
+.scr { height: 100%; display: flex; flex-direction: column; padding: calc(var(--safe-t) + 14px) 22px calc(var(--safe-b) + 14px); }
+.ko { font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; font-weight: 500; }
+.lt, .let, .biglet, .word, .tap .opt, .chip { font-family: Andika, sans-serif; }
+
+/* 눌리는 입체 버튼 */
+.chunky { background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 0 var(--shade); transition: transform .08s, box-shadow .08s, background .2s, border-color .2s; }
+.chunky:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--shade); }
+
+/* ── 생쥐 Mimi ── */
+.mimi { display: block; overflow: visible; }
+.mimi .eh, .mimi .ex { display: none; }
+.mimi.happy .eo, .mimi.oops .eo { display: none; }
+.mimi.happy .eh, .mimi.oops .ex { display: inline; }
+.mimi .ob { animation: bob 3.2s ease-in-out infinite; transform-origin: 60px 122px; }
+.mimi .pup { animation: blink 4.6s infinite; transform-origin: 60px 54px; }
+.mimi .tail { animation: wag 2.4s ease-in-out infinite; transform-origin: 86px 112px; }
+.mimi.happy .ob { animation: hop .45s ease-out 2; }
+.mimi.happy .el { animation: earL .2s ease-in-out 4 alternate; transform-origin: 40px 44px; }
+.mimi.happy .er { animation: earR .2s ease-in-out 4 alternate; transform-origin: 80px 44px; }
+.mimi.happy .wr { animation: wave .22s ease-in-out 6 alternate; transform-origin: 82px 90px; }
+.mimi.happy .tail { animation: wag .3s ease-in-out 5; }
+.mimi.oops .ob { animation: tilt .7s ease-in-out; }
+.mimi.oops .el, .mimi.oops .er { animation: droop .7s ease-in-out; transform-origin: 60px 44px; }
+@keyframes bob { 50% { transform: translateY(2px) scaleY(.985); } }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
+@keyframes hop { 40% { transform: translateY(-16px) scale(1.03, .97); } 70% { transform: translateY(0) scale(1.04, .94); } }
+@keyframes wag { 50% { transform: rotate(-14deg); } }
+@keyframes earL { to { transform: rotate(-14deg); } }
+@keyframes earR { to { transform: rotate(14deg); } }
+@keyframes wave { to { transform: rotate(-55deg); } }
+@keyframes droop { 50% { transform: translateY(4px) scaleY(.92); } }
+@keyframes tilt { 25% { transform: rotate(-9deg); } 60% { transform: rotate(7deg); } }
+.bubble { position: relative; background: var(--paper); border: 3px solid var(--line); border-radius: 22px; padding: 12px 18px; font-size: 22px; font-weight: 600; box-shadow: 0 5px 0 var(--shade); }
+.bubble::before { content: ''; position: absolute; left: -13px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--paper); border-left: 3px solid var(--line); border-bottom: 3px solid var(--line); transform: rotate(45deg); border-radius: 0 0 0 5px; }
+.bubble small { display: block; font-size: 15px; color: var(--mute); font-weight: 500; }
+
+/* ── 첫 화면 ── */
+.home { overflow-y: auto; gap: 16px; }
+.top { display: flex; align-items: center; gap: 14px; }
+.top .sp { flex: 1; }
+.hello { display: flex; align-items: center; gap: 18px; }
+.hello .mimi { width: 104px; height: 112px; cursor: pointer; }
+.stars { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 22px; padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--sun-soft); border: 3px solid #FFE08A; color: #7A5600; }
+.stars svg { width: 28px; height: 28px; }
+.stars.bump { animation: bump .35s; }
+@keyframes bump { 40% { transform: scale(1.18); } }
+.gear { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #B9A88E; position: relative; }
+.gear svg { width: 26px; height: 26px; }
+.gear::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; border: 3px solid var(--sun); clip-path: inset(0 100% 0 0); }
+.gear.hold::after { animation: hold .7s linear forwards; }
+@keyframes hold { to { clip-path: inset(0 0 0 0); } }
+
+.today { display: flex; align-items: center; gap: 22px; padding: 18px 22px; border-color: #FFE08A; box-shadow: 0 6px 0 #F5D27A; }
+.today .tx h2 { margin: 0; font-size: 30px; font-weight: 700; }
+.today .tx .sub { color: var(--mute); font-size: 14px; margin-top: 2px; }
+.week { display: flex; gap: 4px; margin-top: 10px; }
+.week i { width: 30px; display: flex; flex-direction: column; align-items: center; font-style: normal; font-size: 11px; color: var(--mute); gap: 1px; }
+.week i svg { width: 24px; height: 24px; }
+.path { flex: 1; display: flex; align-items: flex-start; justify-content: center; }
+.stn { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 96px; position: relative; }
+.stn .c { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: var(--c-soft); border: 3px solid var(--c); box-shadow: 0 4px 0 var(--c-d); position: relative; }
+.stn .c svg { width: 40px; height: 40px; }
+.stn small { font-size: 12.5px; text-align: center; line-height: 1.1; color: var(--mute); }
+.stn.done .c { background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-d); }
+.stn.done .c::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 60% no-repeat; }
+.stn.now .c { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+.link { flex: 0 0 26px; height: 4px; margin-top: 33px; background: repeating-linear-gradient(90deg, #E6D3B3 0 6px, transparent 6px 11px); border-radius: 2px; }
+.go { background: var(--sun); color: #4A3300; font-weight: 700; font-size: 30px; padding: 18px 34px; border-radius: 24px; box-shadow: 0 7px 0 var(--sun-d); transition: transform .08s, box-shadow .08s; white-space: nowrap; }
+.go:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--sun-d); }
+.go.done { background: var(--ok); color: #fff; box-shadow: 0 7px 0 var(--ok-d); }
+
+.subjects { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.subj { border-radius: 26px; padding: 14px; background: var(--c-soft); border: 3px solid color-mix(in srgb, var(--c) 35%, transparent); }
+.subj h3 { margin: 0 4px 12px; font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: var(--c-d); }
+.subj h3 .badge { width: 40px; height: 40px; border-radius: 12px; background: var(--c); display: grid; place-items: center; box-shadow: 0 3px 0 var(--c-d); }
+.subj h3 .badge svg { width: 26px; height: 26px; }
+.subj h3 small { color: var(--mute); font-weight: 500; font-size: 14px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { display: flex; align-items: center; gap: 12px; padding: 12px 12px; text-align: left; border-width: 3px; border-color: #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 30%, #E9DCC6); }
+.tile:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 30%, #E9DCC6); }
+.tile .ic { width: 58px; height: 58px; flex: none; display: grid; place-items: center; border-radius: 18px; background: var(--c-soft); }
+.tile .ic svg { width: 42px; height: 42px; }
+.tile b { display: block; font-size: 19px; line-height: 1.1; font-weight: 600; }
+.tile small { display: block; color: var(--mute); font-size: 12.5px; margin-top: 3px; }
+.tile .dot { margin-left: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 3px var(--sun-soft); flex: none; }
+
+/* ── 활동 화면 ── */
+.bar { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+.back { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--shade); flex: none; }
+.back:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--shade); }
+.back svg { width: 24px; height: 24px; }
+.ttl { min-width: 170px; }
+.ttl b { display: block; font-size: 22px; font-weight: 700; color: var(--c-d); }
+.ttl small { color: var(--mute); font-size: 13px; }
+.prog { flex: 1; position: relative; height: 64px; margin: 0 26px 0 10px; }
+.prog .tr { position: absolute; left: 0; right: 0; bottom: 8px; height: 18px; border-radius: 999px; background: #F3E6D0; box-shadow: inset 0 2px 0 rgba(0,0,0,.06); overflow: hidden; }
+.prog .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px; background: var(--c); transition: width .5s cubic-bezier(.3,1.4,.5,1); }
+.prog .fill::after { content: ''; position: absolute; left: 8px; right: 8px; top: 4px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.4); }
+.prog .mimi { position: absolute; bottom: 16px; width: 48px; height: 52px; margin-left: -24px; transition: left .5s cubic-bezier(.3,1.4,.5,1); }
+.prog .goal { position: absolute; right: -14px; bottom: 2px; width: 30px; height: 30px; }
+.spk { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; box-shadow: 0 4px 0 var(--c-d); flex: none; }
+.spk:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--c-d); }
+.spk svg { width: 28px; height: 28px; }
+.daytag { font-size: 14px; font-weight: 600; color: #7A5600; background: var(--sun-soft); padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; position: relative; }
+.stage.think .opts, .stage.think .tap, .stage.think .grid8 { opacity: .45; pointer-events: none; }
+
+.q { display: flex; align-items: center; justify-content: center; gap: 24px; min-height: 120px; }
+.bigpic { font-size: 130px; line-height: 1; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.biglet { font-size: 120px; font-weight: 700; line-height: 1; letter-spacing: 2px; color: var(--c-d); }
+.word { font-size: 92px; font-weight: 400; letter-spacing: 3px; line-height: 1.1; background: var(--paper); padding: 6px 34px 12px; border-radius: 26px; border: 3px solid var(--line); box-shadow: 0 6px 0 var(--shade); }
+.hint { color: var(--mute); font-size: 20px; font-weight: 600; text-align: center; }
+.opts { display: grid; gap: 18px; width: min(900px, 100%); transition: opacity .2s; }
+.opts.c2 { grid-template-columns: repeat(2, 1fr); width: min(560px, 100%); }
+.opts.c3 { grid-template-columns: repeat(3, 1fr); }
+.opts.c4 { grid-template-columns: repeat(4, 1fr); }
+.opt { background: var(--paper); border: 3px solid var(--line); border-radius: 26px; box-shadow: 0 7px 0 var(--shade); min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; transition: transform .08s, box-shadow .08s, background .2s, border-color .2s; position: relative; }
+.opt:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--shade); }
+.opt .pic { font-size: 84px; line-height: 1; }
+.opt .let { font-size: 76px; font-weight: 700; letter-spacing: 4px; line-height: 1; }
+.opt .num { font-size: 72px; font-weight: 600; line-height: 1; color: var(--c-d); }
+.opt .nm { font-size: 30px; font-weight: 600; }
+.opt svg.sh { width: 120px; height: 120px; }
+.opt.hl { border-color: var(--sun); background: var(--sun-soft); box-shadow: 0 7px 0 #F5D27A; }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); box-shadow: 0 7px 0 var(--ok); animation: yay .5s cubic-bezier(.2,1.6,.4,1); }
+.opt.wrong { border-color: var(--no); background: var(--no-soft); box-shadow: 0 7px 0 var(--no); animation: shake .4s; }
+.opt.found { border-color: var(--ok); background: var(--ok-soft); box-shadow: 0 7px 0 var(--ok); animation: yay .4s cubic-bezier(.2,1.6,.4,1); }
+.opt.right::after, .opt.found::after { content: ''; position: absolute; top: -12px; right: -12px; width: 38px; height: 38px; border-radius: 50%; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 64% no-repeat; box-shadow: 0 3px 0 var(--ok-d); animation: pop .35s cubic-bezier(.2,1.6,.4,1) both; }
+.opt.yn svg { width: 70px; height: 70px; }
+@keyframes yay { 40% { transform: scale(1.07) rotate(-2deg); } }
+@keyframes shake { 0%,100% { transform: none; } 20% { transform: translateX(-9px) rotate(-2deg); } 40% { transform: translateX(8px) rotate(2deg); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+.pair { display: flex; gap: 40px; align-items: center; }
+.pair .bigpic { font-size: 120px; }
+.pair .amp { font-size: 50px; color: var(--c); font-weight: 700; }
+svg.gl { display: block; color: var(--ink); overflow: visible; }
+
+/* 날아가는 별 · 별 비 */
+.fly { position: fixed; z-index: 50; width: 46px; height: 46px; pointer-events: none; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+.confetti i { position: absolute; top: -40px; width: 18px; height: 18px; animation: fall 2.6s cubic-bezier(.3,.1,.6,1) forwards; }
+.confetti i svg { width: 100%; height: 100%; }
+@keyframes fall { to { transform: translate(var(--dx), 115vh) rotate(var(--r)); } }
+
+/* 글자 찾기 */
+.tap { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; transition: opacity .2s; }
+.tap .opt { min-height: 124px; min-width: 96px; font-size: 80px; font-weight: 400; padding: 0 14px; }
+.grid8 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: min(760px, 100%); transition: opacity .2s; }
+.grid8 .opt { min-height: 130px; }
+
+/* ── 쓰기 (줄공책) ── */
+.write { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: 1fr 240px; gap: 18px; padding-bottom: 6px; }
+.wbox { min-height: 0; display: grid; place-items: center; background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 7px 0 var(--shade); position: relative; overflow: hidden; }
+.wbox::before { content: ''; position: absolute; left: 34px; top: 0; bottom: 0; width: 2px; background: #FFB3A6; }
+.wbox canvas { touch-action: none; display: block; position: relative; }
+.side { display: flex; flex-direction: column; gap: 12px; }
+.steps { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+.steps span { font-size: 17px; color: var(--mute); padding: 8px 12px; border-radius: 14px; display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.steps span i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; background: #F3E6D0; display: grid; place-items: center; font-size: 14px; }
+.steps span.on { background: var(--c-soft); color: var(--ink); }
+.steps span.on i { background: var(--c); color: #fff; }
+.steps span.ok i { background: var(--ok); color: #fff; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 62px; border-radius: 20px; background: var(--paper); border: 3px solid var(--line); box-shadow: 0 5px 0 var(--shade); font-size: 20px; font-weight: 600; transition: transform .08s, box-shadow .08s; }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--shade); }
+.btn svg { width: 24px; height: 24px; }
+.btn.main { background: var(--sun); border-color: var(--sun); color: #4A3300; box-shadow: 0 5px 0 var(--sun-d); }
+.btn.main:active { box-shadow: 0 1px 0 var(--sun-d); }
+.btn[hidden] { display: none; }
+.btn:disabled { opacity: .5; }
+.fb { margin-top: auto; min-height: 136px; border-radius: 20px; padding: 12px 14px; font-size: 18px; line-height: 1.3; display: flex; flex-direction: column; gap: 8px; font-weight: 500; }
+.fb b { font-size: 22px; font-weight: 700; }
+.fb:empty { visibility: hidden; }
+.fb.ok { background: var(--ok-soft); color: #1F6B3C; }
+.fb.no { background: var(--no-soft); color: #9A3A22; }
+.fb .cmp { display: flex; gap: 14px; align-items: flex-end; justify-content: center; }
+.fb .cmp div { text-align: center; font-size: 13px; color: var(--mute); }
+.fb .cmp svg { height: 70px; }
+.fb .st { display: flex; gap: 4px; }
+.fb .st svg { width: 30px; height: 30px; }
+
+/* ── 도형 ── */
+.scene { width: min(720px, 86vw); height: auto; background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 0 var(--shade); }
+.scene g.s { cursor: pointer; }
+.scene g.s.mk circle.ck { opacity: 1; }
+.scene circle.ck { opacity: 0; transition: opacity .15s; }
+
+/* ── Formen-Bild (색칠 + 세기) ── */
+.robo { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); gap: 22px; padding-bottom: 8px; }
+.robo-pic { min-height: 0; background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 7px 0 var(--shade); display: grid; place-items: center; padding: 10px; overflow: hidden; }
+.robo-pic svg { width: 100%; height: 100%; display: block; }
+.ps { cursor: pointer; }
+.ps .f { transition: fill .2s; }
+.ps.pop { animation: pp .3s cubic-bezier(.2,1.6,.4,1); transform-box: fill-box; transform-origin: center; }
+@keyframes pp { 40% { transform: scale(1.1); } }
+.ps.miss .f { animation: blinkS .45s 4 alternate; }
+@keyframes blinkS { to { stroke: #FF6B57; stroke-width: 8; } }
+.ps.bad .f { stroke: #FF6B57; stroke-width: 6; stroke-dasharray: 9 6; }
+.cks .ck { opacity: 0; transition: opacity .15s; pointer-events: none; }
+.cks .ck.on { opacity: 1; }
+.rpanel { display: flex; flex-direction: column; gap: 12px; justify-content: center; min-height: 0; }
+.rpanel .hint { font-size: 24px; color: var(--ink); }
+.lg { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 26px; font-weight: 600; min-height: 76px; }
+.lg svg { width: 50px; height: 50px; flex: none; }
+.lg .ar { color: var(--mute); font-size: 24px; }
+.lg .cdot { width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgba(59,42,20,.25); flex: none; }
+.lg .pen { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: var(--sel); color: #fff; display: grid; place-items: center; opacity: 0; transform: scale(.5); transition: .2s; }
+.lg .pen svg { width: 20px; height: 20px; }
+.lg.sel { border-color: var(--sel); box-shadow: 0 6px 0 var(--sel); background: color-mix(in srgb, var(--sel) 14%, #fff); }
+.lg.sel .pen { opacity: 1; transform: none; }
+.lg.wig { animation: shake .4s; }
+.rpanel .trow { grid-template-columns: 62px 1fr 58px; }
+.rpanel .trow .em svg { width: 46px; height: 46px; }
+.rpanel .trow .tpad { height: 76px; }
+.rpanel .trow .ans { font-size: 18px; font-weight: 700; }
+
+/* ── Strichliste ── */
+.tally { display: block; overflow: visible; }
+.tally line { stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; }
+.tbig { padding: 26px 44px; background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 0 var(--shade); }
+.tpad { position: relative; background: var(--paper); border: 3px solid var(--line); border-radius: 20px; touch-action: none; overflow: hidden; }
+.tpad canvas { position: absolute; inset: 0; touch-action: none; }
+.tpad svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.tpad.err { animation: shake .4s; border-color: var(--no); }
+.tpad .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #CDBB9E; font-size: 19px; pointer-events: none; }
+.tmake { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(900px, 100%); }
+.tmake .tpad { width: 100%; height: 170px; box-shadow: 0 6px 0 var(--shade); }
+.trow { display: grid; grid-template-columns: 70px 1fr 64px; gap: 10px; align-items: center; }
+.trow .em { font-size: 48px; text-align: center; }
+.trow .tpad { height: 92px; }
+.trow.bad .tpad { border-color: var(--no); background: var(--no-soft); }
+.trow.good .tpad { border-color: var(--ok); background: var(--ok-soft); }
+.trow .un { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; border: 3px solid var(--line); background: var(--paper); box-shadow: 0 4px 0 var(--shade); }
+.trow .un svg { width: 24px; height: 24px; }
+.tcount { width: 100%; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding-bottom: 6px; }
+.field { position: relative; background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 0 var(--shade); }
+.field span { position: absolute; font-size: 46px; line-height: 1; transform: translate(-50%, -50%); transition: opacity .15s; }
+.field span.x { opacity: .28; }
+.field span.x::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--ok); opacity: .9; }
+.rows { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.rowbtns { display: flex; gap: 14px; }
+
+/* ── 결과 · 다음 정거장 ── */
+.res { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.res .mimi { width: 170px; height: 184px; }
+.res h2 { font-size: 52px; margin: 0; font-weight: 700; color: var(--c-d); }
+.res .big { display: flex; gap: 10px; align-items: flex-end; }
+.res .big svg { width: 62px; height: 62px; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.res .big svg:nth-child(2) { width: 78px; height: 78px; animation-delay: .25s; }
+.res .big svg:nth-child(3) { animation-delay: .5s; }
+.res p { color: var(--mute); font-size: 20px; margin: 0; }
+.res .rowbtns { margin-top: 10px; }
+.res .rowbtns .btn { min-width: 210px; }
+.pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+.next { font-size: 40px; font-weight: 700; color: var(--c-d); }
+.nextic { width: 140px; height: 140px; border-radius: 40px; background: var(--c-soft); border: 4px solid var(--c); box-shadow: 0 8px 0 var(--c-d); display: grid; place-items: center; }
+.nextic svg { width: 92px; height: 92px; }
+
+/* ── 부모 화면 (한국어) ── */
+.parent { overflow-y: auto; gap: 16px; font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+.parent h1 { font-size: 24px; margin: 0; }
+.card { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+.card h2 { margin: 0 0 4px; font-size: 18px; }
+.card .d { color: var(--mute); font-size: 14px; margin: 0 0 12px; line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { font-size: 22px; min-width: 46px; height: 46px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--paper); display: inline-grid; place-items: center; }
+.chip.on { background: var(--sun-soft); border-color: var(--sun); }
+.chip.w { background: var(--no-soft); border-color: #F5B7A5; }
+.chip small { font-size: 11px; color: var(--mute); }
+.tg { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--soft); }
+.tg:first-of-type { border-top: 0; }
+.tg .n { flex: 1; }
+.tg .n b { font-size: 16px; }
+.tg .n small { display: block; color: var(--mute); font-size: 13px; }
+.sw { width: 52px; height: 32px; border-radius: 999px; background: #E2D3BA; position: relative; transition: background .2s; flex: none; }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.sw.on { background: var(--sun); }
+.sw.on::after { transform: translateX(20px); }
+.meter { width: 120px; height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--ok); }
+.meter.lo i { background: var(--no); }
+.pbtn { font-family: inherit; font-size: 15px; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--paper); }
+.pbtn.dang { color: var(--no-d); }
+select, input[type=text] { font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--line); background: #fff; }
+.mis { display: flex; flex-wrap: wrap; gap: 6px; }
+.mis span { font-size: 14px; padding: 5px 10px; border-radius: 999px; background: var(--no-soft); }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .subjects { grid-template-columns: 1fr; } .path .stn small { display: none; } }
+@media (max-width: 820px) { .cols2 { grid-template-columns: 1fr; } .write { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .side { flex-direction: row; flex-wrap: wrap; } .fb { min-height: 0; } .today { flex-wrap: wrap; } .ttl small { display: none; } .ttl { min-width: 0; } }
+@media (max-height: 760px) { .opt { min-height: 120px; } .opt .pic { font-size: 68px; } .bigpic { font-size: 100px; } .word { font-size: 76px; } .res .mimi { width: 130px; height: 140px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="core.js"></script>
+<script>
+'use strict';
+const C = window.CORE;
+const app = document.getElementById('app');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => ymd(new Date());
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ───────── 기록 (이 아이패드 안에만) ───────── */
+const KEY = 'davin-uebt:v1';
+const DEF = {
+  learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e'],   // 학교에서 배운 순서
+  weak: ['e', 's', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
+  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1 },
+  stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {}, rate: .9, voice: '',
+};
+function load() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  const o = JSON.parse(JSON.stringify(DEF));
+  for (const k in s) o[k] = s[k];
+  o.focus = Object.assign({}, DEF.focus, s.focus || {});
+  return o;
+}
+let S = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ───────── 소리 ───────── */
+const synth = window.speechSynthesis;
+let deVoice = null;
+const deVoices = () => synth ? synth.getVoices().filter(v => /^de/i.test(v.lang)) : [];
+function pickVoice() {
+  const vs = deVoices();
+  const sc = v => (/premium/i.test(v.name) ? 4 : 0) + (/enhanced|erweitert/i.test(v.name) ? 3 : 0) + (/anna|petra|helena|katja/i.test(v.name) ? 1 : 0) + (/de-DE/i.test(v.lang) ? 1 : 0) + (v.localService ? .5 : 0);
+  deVoice = vs.find(v => v.name === S.voice) || vs.sort((a, b) => sc(b) - sc(a))[0] || null;
+}
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+let sayTok = 0, readTok = 0;
+function speak1(t) {
+  return new Promise(res => {
+    if (!synth) return res();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'de-DE'; if (deVoice) u.voice = deVoice; u.rate = S.rate; u.pitch = 1.05;
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    u.onend = fin; u.onerror = fin; setTimeout(fin, 1500 + t.length * 110);
+    synth.speak(u);
+  });
+}
+// say('Maus', 300, 'Womit fängt Maus an?') : 글은 말하고 숫자는 쉬기
+async function say(...parts) {
+  const tok = ++sayTok;
+  if (synth && (synth.speaking || synth.pending)) { synth.cancel(); await sleep(60); }
+  for (const p of parts) {
+    if (tok !== sayTok) return;
+    if (typeof p === 'number') await sleep(p); else await speak1(p);
+  }
+}
+function hush() { sayTok++; readTok++; if (synth) synth.cancel(); }
+// 질문을 말한 뒤 보기를 하나씩 읽으며 노랗게 표시
+async function sayOpts(intro, pairs) {
+  const my = ++readTok;
+  await say(intro);
+  for (const [t, el] of pairs) {
+    if (my !== readTok) return;
+    await sleep(250); if (my !== readTok) return;
+    el.classList.add('hl'); await say(t); el.classList.remove('hl');
+  }
+}
+let actx = null;
+const ac = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} return actx; };
+function tone(f, dur, type = 'sine', at = 0, vol = .12, f2) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .05);
+}
+const SFX = {
+  ok() { tone(784, .14, 'triangle'); tone(1175, .22, 'triangle', .09); },
+  no() { tone(260, .22, 'sine', 0, .16, 170); },
+  tap() { tone(660, .06, 'triangle', 0, .08); },
+  tick() { tone(1200, .04, 'square', 0, .03); },
+  tada() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', i * .11, .14)); },
+};
+let unlocked = false;
+document.addEventListener('pointerdown', () => {
+  ac();
+  if (!unlocked && synth) { unlocked = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
+}, { capture: true });
+
+/* ───────── 그림 (손으로 그린 듯한 선 아이콘) ───────── */
+const I = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  spk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9c1 .8 1.5 1.8 1.5 3s-.5 2.2-1.5 3M18 6.5c1.8 1.4 2.8 3.3 2.8 5.5s-1 4.1-2.8 5.5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.7l-5.6 3.1 1.3-6.2L3 9.3l6.3-.7z" fill="#F2B400" stroke="#C99200" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  star0: '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.7l-5.6 3.1 1.3-6.2L3 9.3l6.3-.7z" fill="#EEE8DC" stroke="#D9D1C2" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7H5V3"/><path d="M5.3 7A8 8 0 1 1 4 12"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  yes: '<svg viewBox="0 0 48 48" fill="none" stroke="#2F8A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 25l9 9 17-19"/></svg>',
+  no: '<svg viewBox="0 0 48 48" fill="none" stroke="#C4553C" stroke-width="5" stroke-linecap="round"><path d="M14 14l20 20M34 14L14 34"/></svg>',
+};
+// 글자 모양(core.js)으로 그린 SVG. tf: mx 좌우 거울, my 위아래 뒤집기, r 180도 돌리기
+function tfPts(ch, tf) {
+  const g = C.GLYPHS[ch], cx = (g.x0 + g.x1) / 2, cy = 40;
+  return g.s.map(s => s.map(([x, y]) => tf === 'mx' ? [2 * cx - x, y] : tf === 'my' ? [x, 2 * cy - y] : tf === 'r' ? [2 * cx - x, 2 * cy - y] : [x, y]));
+}
+const pathD = strokes => strokes.map(s => s.length < 2 ? `M${s[0][0]} ${s[0][1]}h.01` : 'M' + s.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')).join('');
+function glyphSVG(ch, o = {}) {
+  const g = C.GLYPHS[ch], pad = 7;
+  const vb = `${g.x0 - pad} 3 ${g.w + pad * 2} 74`;
+  return `<svg class="gl" viewBox="${vb}" style="height:${o.h || 90}px"><path d="${pathD(tfPts(ch, o.tf))}" fill="none" stroke="currentColor" stroke-width="${o.sw || 6.5}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+const glyphIcon = (ch, x, y, s, tf, col) => { const g = C.GLYPHS[ch]; return `<path transform="translate(${x} ${y}) scale(${s}) translate(${-g.x0} -10)" d="${pathD(tfPts(ch, tf))}" fill="none" stroke="${col || '#26231F'}" stroke-width="${2.3 / s}" stroke-linecap="round" stroke-linejoin="round"/>`; };
+const ACC = '#E0A400';
+const ICONS = {
+  anlaut: `<svg viewBox="0 0 40 40"><path d="M9 16a7 7 0 1 1 11 6c-2 1.4-2 3-2 4.5a3.5 3.5 0 0 1-6 2" fill="none" stroke="#26231F" stroke-width="2.3" stroke-linecap="round"/><path d="M12.5 16a3.5 3.5 0 0 1 6.5-1.7" fill="none" stroke="#26231F" stroke-width="2.3" stroke-linecap="round"/>${glyphIcon('a', 24, 16, .42, '', ACC)}</svg>`,
+  reim: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.3" stroke-linecap="round"><path d="M8 26c3-12 21-12 24 0" stroke="${ACC}"/><path d="M12 28c2-6 14-6 16 0" stroke="${ACC}" stroke-dasharray="2 3.5"/><circle cx="8" cy="29" r="3.3" stroke="#26231F"/><circle cx="32" cy="29" r="3.3" stroke="#26231F"/></svg>`,
+  lesen: `<svg viewBox="0 0 40 40" fill="none" stroke="#26231F" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><path d="M20 12c-4-3-9-3.5-13-2.5v20c4-1 9-.5 13 2.5 4-3 9-3.5 13-2.5v-20c-4-1-9-.5-13 2.5zM20 12v20"/><path d="M11 16h5M11 20h5M24 16h5" stroke="${ACC}"/></svg>`,
+  finden: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="17" cy="17" r="9" stroke="#26231F"/><path d="M24 24l8 8" stroke="#26231F"/>${glyphIcon('m', 11.5, 12.5, .2, '', ACC)}</svg>`,
+  gross: `<svg viewBox="0 0 40 40">${glyphIcon('A', 4, 8, .4)}${glyphIcon('a', 24, 8, .4, '', ACC)}</svg>`,
+  schreiben: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 31h32M4 22h32" stroke="#C9D3E3" stroke-width="1.5"/><path d="M27 6l5 5-14 14-6 1.5 1.5-6z" stroke="#26231F" stroke-width="2.2"/><path d="M8 31c3-1 4-4 6-4" stroke="${ACC}" stroke-width="2.3"/></svg>`,
+  spiegel: `<svg viewBox="0 0 40 40"><path d="M20 5v30" stroke="#B9AF9E" stroke-width="1.6" stroke-dasharray="2.5 3"/>${glyphIcon('e', 4, 4, .45)}${glyphIcon('e', 23, 4, .45, 'mx', ACC)}</svg>`,
+  ziffern: `<svg viewBox="0 0 40 40" fill="none">${glyphIcon('2', 5, 6, .45)}${glyphIcon('3', 21, 6, .45, '', ACC)}</svg>`,
+  zspiegel: `<svg viewBox="0 0 40 40"><path d="M20 5v30" stroke="#B9AF9E" stroke-width="1.6" stroke-dasharray="2.5 3"/>${glyphIcon('5', 3, 6, .45)}${glyphIcon('5', 22, 6, .45, 'mx', ACC)}</svg>`,
+  formen: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round"><path d="M11 6l8 13H3z" stroke="#26231F"/><circle cx="28" cy="13" r="7" stroke="${ACC}"/><rect x="6" y="23" width="12" height="12" stroke="#26231F"/><rect x="22" y="25" width="15" height="9" stroke="#26231F"/></svg>`,
+  fzaehlen: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 5l7 12H3z" stroke="#26231F"/><path d="M30 5l7 12H23z" stroke="#26231F"/><path d="M10 22l7 12H3z" stroke="${ACC}"/><path d="M25 26h4l-3 8M24 22c0-2 6-2 6 0" stroke="#26231F"/></svg>`,
+  formbild: `<svg viewBox="0 0 40 40" stroke="#26231F" stroke-width="2" stroke-linejoin="round"><rect x="12" y="5" width="16" height="14" fill="#4C93EE"/><circle cx="17" cy="11" r="2.2" fill="#FF6B57"/><circle cx="23" cy="11" r="2.2" fill="#FF6B57"/><rect x="9" y="20" width="22" height="12" fill="#FFC531"/><path d="M16 32h3v4h-3zM21 32h3v4h-3z" fill="#3FC174"/><path d="M20 22l3 6h-6z" fill="#3FC174"/></svg>`,
+  strichlesen: `<svg viewBox="0 0 40 40" stroke="#26231F" stroke-width="2.4" stroke-linecap="round"><path d="M8 9v20M14 9v20M20 9v20M26 9v20"/><path d="M4 26L31 12" stroke="${ACC}"/><path d="M34 22v8" /></svg>`,
+  strichmalen: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12v18M12 12v18M18 12v18" stroke="#26231F" stroke-width="2.4"/><path d="M28 6l5 5-10 10-5 1 1-5z" stroke="${ACC}" stroke-width="2.2"/></svg>`,
+  strichzaehlen: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-width="2.3"><circle cx="11" cy="14" r="6.5" stroke="${ACC}"/><path d="M11 7.5c0-2 1-3 3-3.5" stroke="#26231F"/><path d="M24 8v14M29 8v14M34 8v14" stroke="#26231F"/><path d="M6 30h28" stroke="#C9D3E3" stroke-width="1.5"/></svg>`,
+};
+const starRow = (n, of) => Array.from({ length: of }, (_, i) => i < n ? I.star : I.star0).join('');
+
+/* ───────── 화면 이동 ───────── */
+let NAV = 0;
+const cleanups = [];
+function go(fn, ...a) {
+  NAV++; hush();
+  cleanups.splice(0).forEach(f => { try { f(); } catch (e) {} });
+  fn(...a);
+}
+const alive = tok => tok === NAV;
+const later = (tok, fn, ms) => setTimeout(() => { if (alive(tok)) fn(); }, ms);
+
+/* ───────── 기록하기 ───────── */
+function rec(topic, item, first) {
+  const st = S.stat[topic] || (S.stat[topic] = []);
+  st.push(first ? 1 : 0); if (st.length > 40) st.shift();
+  S.seen[topic] = today();
+  if (item) {
+    const m = S.miss[item] || 0, v = first ? Math.max(0, m - .5) : m + 1;
+    if (v) S.miss[item] = v; else delete S.miss[item];
+  }
+  const L = S.log[today()] || (S.log[today()] = { n: 0, ok: 0 });
+  L.n++; if (first) { L.ok++; S.stars++; }
+  save(); if (first) starFly(); else updStars();
+}
+function bonusStar() { S.stars++; save(); setTimeout(() => starFly(), 300); }
+function updStars() { document.querySelectorAll('.stars b').forEach(b => b.textContent = S.stars); }
+// 틀린 적 있는 것·약한 글자는 더 자주
+function wOf(key) { const ch = key.split(':')[1]; return 1 + 2 * Math.min(4, S.miss[key] || 0) + (S.weak.includes(ch) ? 2.5 : 0); }
+function pickW(list, keyFn, ctx) {
+  let pool = list;
+  if (ctx && ctx.recent) { const f = list.filter(x => !ctx.recent.includes(keyFn(x))); if (f.length) pool = f; }
+  const ws = pool.map(x => wOf(keyFn(x))), tot = ws.reduce((a, b) => a + b, 0);
+  let r = Math.random() * tot, pick = pool[pool.length - 1];
+  for (let i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) { pick = pool[i]; break; } }
+  if (ctx) { ctx.recent = ctx.recent || []; ctx.recent.push(keyFn(pick)); if (ctx.recent.length > Math.min(3, list.length - 1)) ctx.recent.shift(); }
+  return pick;
+}
+
+/* ───────── 문제 하나: 보기 고르기 ─────────
+   틀리면 잠깐 생각 시간(누를 수 없음) 뒤 다시. 한 번에 맞혀야 ⭐ */
+function ask(st, ctx, o) {
+  return new Promise(res => {
+    st.innerHTML = `<div class="q">${o.top || ''}</div><div class="opts c${o.cols || o.opts.length}">${o.opts.map((x, i) => `<button class="opt ${x.cls || ''}" data-i="${i}">${x.html}</button>`).join('')}</div>${o.hint ? `<div class="hint">${o.hint}</div>` : ''}`;
+    const btns = [...st.querySelectorAll('.opt')];
+    o.opts.forEach((x, i) => x.el = btns[i]);
+    let first = true, lock = false;
+    const speak = () => o.speak && o.speak(o.opts);
+    ctx.spk(speak);
+    btns.forEach((b, i) => b.addEventListener('click', () => {
+      if (lock) return;
+      const x = o.opts[i];
+      if (x.ok) {
+        lock = true; hush(); b.classList.add('right'); SFX.ok();
+        if (o.onRight) o.onRight(x);
+        later(ctx.tok, () => res(first), o.wait || 1300);
+      } else {
+        first = false; lock = true; hush(); b.classList.add('wrong'); SFX.no();
+        if (o.onWrong) o.onWrong(x);
+        st.classList.add('think');
+        later(ctx.tok, () => { st.classList.remove('think'); b.classList.remove('wrong'); lock = false; if (!o.onWrong) speak(); }, 1700);
+      }
+    }));
+    speak();
+  });
+}
+const praise = () => rnd(['Richtig!', 'Super!', 'Genau!', 'Toll!', 'Prima!']);
+
+/* ───────── 낱말 고르기 도우미 ───────── */
+const learnedAnl = () => S.learned.filter(l => C.ANLAUT[l]);
+const readable = w => C.lettersOf(w).every(l => S.learned.includes(l));
+const writeChars = () => { const o = []; S.learned.forEach(l => { if (C.GLYPHS[l]) o.push(l); const U = l.toUpperCase(); if (C.GLYPHS[U]) o.push(U); }); return o; };
+const spoken = ch => /\d/.test(ch) ? `die ${ch}` : ch === ch.toLowerCase() ? `das kleine ${ch.toUpperCase()}` : `das große ${ch}`;
+const spokenQ = ch => /\d/.test(ch) ? `Welche ${ch}` : ch === ch.toLowerCase() ? `Welches kleine ${ch.toUpperCase()}` : `Welches große ${ch}`;
+const pic = e => `<span class="pic">${e}</span>`;
+
+/* ───────── 도형 ───────── */
+const SHAPES = {
+  kreis: { de: 'Kreis', acc: 'den Kreis', pl: 'Kreise', ecken: 0 },
+  dreieck: { de: 'Dreieck', acc: 'das Dreieck', pl: 'Dreiecke', ecken: 3 },
+  quadrat: { de: 'Quadrat', acc: 'das Quadrat', pl: 'Quadrate', ecken: 4 },
+  rechteck: { de: 'Rechteck', acc: 'das Rechteck', pl: 'Rechtecke', ecken: 4 },
+};
+const SHAPE_KEYS = Object.keys(SHAPES);
+const COLS = ['#E3735E', '#4A78BE', '#F2B400', '#57A06F', '#9B7BC4'];
+// 0–100 칸 안에 그리기 (가운데 50,50)
+function shapeEl(t, o = {}) {
+  const fill = o.fill || rnd(COLS), sz = o.sz || 1, rot = o.rot != null ? o.rot : 0;
+  const st = `fill="${fill}" stroke="#26231F" stroke-width="${2.6 / sz}" stroke-linejoin="round"`;
+  let el;
+  if (t === 'kreis') el = `<circle cx="50" cy="50" r="${o.r || 34}" ${st}/>`;
+  else if (t === 'quadrat') { const s = o.s || 58; el = `<rect x="${50 - s / 2}" y="${50 - s / 2}" width="${s}" height="${s}" ${st}/>`; }
+  else if (t === 'rechteck') { const w = o.w || 80, h = o.hh || 40; el = `<rect x="${50 - w / 2}" y="${50 - h / 2}" width="${w}" height="${h}" ${st}/>`; }
+  else { const v = o.v || [[50, 14], [88, 80], [12, 80]]; el = `<polygon points="${v.map(p => p.join(',')).join(' ')}" ${st}/>`; }
+  return `<g transform="translate(${o.x || 0} ${o.y || 0}) scale(${sz}) rotate(${rot} 50 50)">${el}</g>`;
+}
+const TRI = [[[50, 14], [88, 80], [12, 80]], [[18, 18], [18, 82], [84, 82]], [[8, 72], [92, 72], [36, 30]], [[50, 8], [74, 88], [26, 88]], [[14, 22], [86, 22], [50, 84]], [[20, 80], [80, 80], [80, 22]]];
+// 모양마다 조금씩 다르게 (크기·기울기·비율) — 기울어진 정사각형도 정사각형!
+function shapeOpts(t) {
+  const o = { fill: rnd(COLS) };
+  if (t === 'kreis') o.r = 26 + Math.random() * 12;
+  if (t === 'quadrat') { o.s = 44 + Math.random() * 16; o.rot = rnd([0, 0, 0, 12, -18, 45]); }
+  if (t === 'rechteck') { o.w = 74 + Math.random() * 12; o.hh = 30 + Math.random() * 12; o.rot = rnd([0, 0, 90, 15, -20]); }
+  if (t === 'dreieck') { o.v = rnd(TRI); o.rot = rnd([0, 0, 0, 20, -25]); }
+  return o;
+}
+const shapeSVG = (t, o) => `<svg class="sh" viewBox="-4 -4 108 108">${shapeEl(t, o || shapeOpts(t))}</svg>`;
+
+/* ───────── Strichliste 그림 ───────── */
+function tallySVG(n, h = 70) {
+  const gap = h * .2, out = [];
+  let x = 6;
+  for (let g = 0; g * 5 < n; g++) {
+    const k = Math.min(5, n - g * 5);
+    for (let i = 0; i < Math.min(4, k); i++) out.push(`<line x1="${x + i * gap}" y1="4" x2="${x + i * gap}" y2="${h - 4}"/>`);
+    if (k === 5) out.push(`<line x1="${x - gap * .55}" y1="${h * .76}" x2="${x + gap * 3.55}" y2="${h * .24}"/>`);
+    x += gap * 3 + gap * 2.8;   // 묶음 사이를 넓게
+  }
+  return `<svg class="tally" viewBox="-6 0 ${Math.max(x, 30) + 6} ${h}" style="height:${h}px">${out.join('')}</svg>`;
+}
+
+/* ───────── 활동 목록 ───────── */
+const TOPICS = {
+  anlaut: { de: 'Anlaute', ko: '첫소리', g: 'de', acts: [['anlaut', 5]] },
+  reim: { de: 'Reimwörter', ko: '운이 맞는 낱말', g: 'de', acts: [['reim', 5]] },
+  buchst: { de: 'Buchstaben', ko: '글자 알기·읽기', g: 'de', acts: [['lesen', 3], ['finden', 3], ['gross', 4]] },
+  schreiben: { de: 'Schön schreiben', ko: '글씨 예쁘게', g: 'de', acts: [['schreiben', 2]] },
+  spiegel: { de: 'Spiegel-Buchstaben', ko: '거꾸로 쓰는 글자 (e, s…)', g: 'de', acts: [['spiegel', 5]] },
+  ziffern: { de: 'Ziffern', ko: '숫자 쓰기·거꾸로 숫자', g: 'ma', acts: [['ziffern', 2], ['zspiegel', 5]] },
+  formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3]] },
+  strich: { de: 'Strichliste', ko: '줄 긋기로 세기', g: 'ma', acts: [['strichlesen', 4], ['formbild', 1], ['strichmalen', 2], ['strichzaehlen', 1]] },
+};
+const ACTS = {};
+const act = (id, topic, de, ko, n, round) => ACTS[id] = { id, topic, de, ko, n, round };
+
+/* Deutsch ─ Anlaute: 그림 → 첫 글자 / 글자 → 그림 */
+act('anlaut', 'anlaut', 'Anlaute', '첫소리 듣고 글자 고르기', 8, async (st, ctx) => {
+  const L = learnedAnl();
+  const l = pickW(L, x => 'anl:' + x, ctx);
+  const [w, e] = rnd(C.ANLAUT[l]);
+  const others = shuffle(L.filter(x => x !== l)).slice(0, 2);
+  let first;
+  if (Math.random() < .6 || L.length < 3) {
+    const opts = shuffle([l, ...others]).map(x => ({ html: `<span class="let">${x.toUpperCase()}${x}</span>`, ok: x === l }));
+    first = await ask(st, ctx, { top: `<div class="bigpic">${e}</div>`, opts, cols: 3, speak: () => say(w, 350, `Womit fängt ${w} an?`), onRight: () => say(w) });
+  } else {
+    const ws = [[w, e], ...others.map(x => rnd(C.ANLAUT[x]))];
+    const opts = shuffle(ws).map(([a, b]) => ({ html: pic(b), ok: a === w, w: a }));
+    first = await ask(st, ctx, { top: `<div class="biglet">${l.toUpperCase()}${l}</div>`, opts, cols: 3, speak: os => sayOpts(`Was fängt mit ${l.toUpperCase()} an?`, os.map(x => [x.w, x.el])), onRight: () => say(`${w}!`) });
+  }
+  rec('anlaut', 'anl:' + l, first); return first;
+});
+
+/* Deutsch ─ Reimwörter */
+act('reim', 'reim', 'Reimwörter', '운이 맞는 낱말 찾기', 8, async (st, ctx) => {
+  const fams = C.REIME.map((f, i) => i);
+  const fi = pickW(fams, i => 'reim:' + i, ctx), fam = C.REIME[fi];
+  const [a, b] = shuffle(fam);
+  const other = () => rnd(C.REIME.filter((_, i) => i !== fi));
+  let first;
+  if (Math.random() < .62) {
+    const d1 = rnd(other()), d2s = other().filter(x => x[0] !== d1[0]);
+    let d2 = rnd(d2s); while (C.REIME.findIndex(f => f.includes(d2)) === C.REIME.findIndex(f => f.includes(d1))) d2 = rnd(rnd(C.REIME.filter((_, i) => i !== fi)));
+    const opts = shuffle([b, d1, d2]).map(([w, e]) => ({ html: pic(e), ok: w === b[0], w }));
+    first = await ask(st, ctx, { top: `<div class="bigpic">${a[1]}</div>`, opts, cols: 3, speak: os => sayOpts(`Was reimt sich auf ${a[0]}?`, os.map(x => [x.w, x.el])), onRight: () => say(`${a[0]}, ${b[0]}. Das reimt sich!`), wait: 2200 });
+  } else {
+    const yes = Math.random() < .5, c = yes ? b : rnd(other());
+    const opts = [{ html: I.yes + '<span class="nm">Ja</span>', ok: yes, cls: 'yn' }, { html: I.no + '<span class="nm">Nein</span>', ok: !yes, cls: 'yn' }];
+    first = await ask(st, ctx, { top: `<div class="pair"><div class="bigpic">${a[1]}</div><span class="amp">+</span><div class="bigpic">${c[1]}</div></div>`, opts, cols: 2,
+      speak: () => say(`Reimen sich ${a[0]} und ${c[0]}?`), onRight: () => say(yes ? `Ja! ${a[0]}, ${c[0]}.` : `Stimmt. ${a[0]}, ${c[0]} reimt sich nicht.`), wait: 2200 });
+  }
+  rec('reim', 'reim:' + fi, first); return first;
+});
+
+/* Deutsch ─ Lesen: 배운 글자로만 된 낱말 읽고 그림 고르기 */
+act('lesen', 'buchst', 'Wörter lesen', '낱말 읽고 그림 고르기', 6, async (st, ctx) => {
+  let pool = C.LESEN.filter(([w]) => readable(w));
+  if (pool.length < 3) pool = C.LESEN.slice(0, 8);
+  const [w, e] = pickW(pool, x => 'lesen:' + x[0], ctx);
+  const ds = shuffle(C.LESEN.filter(x => x[0] !== w && x[1] !== e)).slice(0, 2);
+  const opts = shuffle([[w, e], ...ds]).map(([a, b]) => ({ html: pic(b), ok: a === w }));
+  const first = await ask(st, ctx, { top: `<div class="word">${w}</div>`, opts, cols: 3, speak: () => say('Lies das Wort. Welches Bild passt?'), onRight: () => say(w) });
+  rec('buchst', 'lesen:' + w, first); return first;
+});
+
+/* Deutsch ─ Buchstaben finden: 낱말 안에서 같은 글자 모두 누르기 */
+act('finden', 'buchst', 'Buchstaben finden', '낱말 속 글자 찾기', 6, (st, ctx) => new Promise(res => {
+  const words = [...C.LESEN.map(x => x[0]), ...Object.values(C.ANLAUT).flat().map(x => x[0])];
+  let w, l, tries = 0;
+  do {
+    w = rnd(words);
+    const inW = [...new Set(C.lettersOf(w))].filter(x => S.learned.includes(x));
+    l = inW.length ? pickW(inW, x => 'find:' + x) : null;
+    tries++;
+  } while ((!l || w.length > 9) && tries < 50);
+  const U = l.toUpperCase(), chars = [...w];
+  const need = chars.filter(c => c.toLowerCase() === l).length;
+  st.innerHTML = `<div class="q"><div class="biglet">${U}${l}</div></div><div class="tap">${chars.map((c, i) => `<button class="opt" data-i="${i}">${c}</button>`).join('')}</div><div class="hint">Tippe alle ${U} und ${l} an.</div>`;
+  let got = 0, first = true, lock = false;
+  const speak = () => say(`Finde alle ${U} in ${w}.`);
+  ctx.spk(speak); speak();
+  st.querySelectorAll('.tap .opt').forEach(b => b.addEventListener('click', () => {
+    if (lock || b.classList.contains('found')) return;
+    if (chars[+b.dataset.i].toLowerCase() === l) {
+      b.classList.add('found'); SFX.tap(); got++;
+      if (got === need) { lock = true; SFX.ok(); say(w); rec('buchst', 'find:' + l, first); later(ctx.tok, () => res(first), 1500); }
+    } else {
+      first = false; lock = true; b.classList.add('wrong'); SFX.no(); st.classList.add('think');
+      later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1500);
+    }
+  }));
+}));
+
+/* Deutsch ─ Groß & klein */
+act('gross', 'buchst', 'Groß und klein', '대문자·소문자 짝', 8, async (st, ctx) => {
+  const L = S.learned.filter(x => /[a-zäöü]/.test(x));
+  const l = pickW(L, x => 'gk:' + x, ctx), up = Math.random() < .5;
+  const ds = shuffle(L.filter(x => x !== l)).slice(0, 2);
+  const show = up ? l.toUpperCase() : l, conv = x => up ? x : x.toUpperCase();
+  const opts = shuffle([l, ...ds]).map(x => ({ html: `<span class="let">${conv(x)}</span>`, ok: x === l }));
+  const first = await ask(st, ctx, { top: `<div class="biglet">${show}</div>`, opts, cols: 3, speak: () => say(up ? `Finde das kleine ${l.toUpperCase()}.` : `Finde das große ${l.toUpperCase()}.`), onRight: () => say(praise()) });
+  rec('buchst', 'gk:' + l, first); return first;
+});
+
+/* 거울 탐정: 바른 글자 고르기 / 거꾸로 된 것 모두 찾기 */
+// 거울 탐정 보기: 좌우 거울(mx)이 가장 중요. 위아래 뒤집기(my)·180도(r)는 바른 글자나 다른 숫자처럼 보이지 않는 것만
+// (S를 돌리면 S, 6을 돌리면 9, n을 뒤집으면 u — 그런 것은 뺌)
+const DETECT = {
+  a: ['mx'], e: ['mx', 'r'], s: ['mx'], t: ['mx', 'my'], r: ['mx', 'my', 'r'], h: ['mx', 'my'],
+  E: ['mx'], L: ['mx', 'my', 'r'], R: ['mx', 'my', 'r'], S: ['mx'], N: ['mx'],
+  1: ['mx', 'my'], 2: ['mx', 'my'], 3: ['mx'], 4: ['mx', 'my'], 5: ['mx', 'r'], 6: ['mx', 'my'], 7: ['mx', 'my'], 9: ['mx', 'my'],
+};
+const variants = ch => DETECT[ch] || ['mx'];
+async function mirrorRound(st, ctx, chars, topic) {
+  const ch = pickW(chars, x => 'sp:' + x, ctx), vs = variants(ch);
+  let first;
+  if (Math.random() < .55) {
+    const opts = shuffle(['', 'mx', ...shuffle(vs.filter(v => v !== 'mx')).slice(0, 2)]).map(tf => ({ html: glyphSVG(ch, { tf, h: 110 }), ok: tf === '' }));
+    first = await ask(st, ctx, { top: '<div class="hint" style="font-size:24px">Welches ist richtig?</div>', opts, cols: opts.length, speak: () => say(`${spokenQ(ch)} ist richtig?`), onRight: () => say(praise()) });
+  } else {
+    first = await new Promise(res => {
+      const k = 2 + Math.floor(Math.random() * 2);
+      const items = shuffle([...Array(8 - k).fill(''), ...Array.from({ length: k }, (_, i) => i ? rnd(vs) : 'mx')]);
+      st.innerHTML = `<div class="hint">Finde die ${k} falschen!</div><div class="grid8">${items.map((tf, i) => `<button class="opt" data-i="${i}">${glyphSVG(ch, { tf, h: 90 })}</button>`).join('')}</div>`;
+      const sp = () => say(`Finde die ${k === 2 ? 'zwei' : 'drei'} falschen.`);
+      ctx.spk(sp); sp();
+      let got = 0, f = true, lock = false;
+      st.querySelectorAll('.grid8 .opt').forEach(b => b.addEventListener('click', () => {
+        if (lock || b.classList.contains('found')) return;
+        if (items[+b.dataset.i]) { b.classList.add('found'); SFX.tap(); if (++got === k) { lock = true; SFX.ok(); later(ctx.tok, () => res(f), 1200); } }
+        else { f = false; lock = true; b.classList.add('wrong'); SFX.no(); say('Das ist richtig herum!'); st.classList.add('think'); later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1600); }
+      }));
+    });
+  }
+  rec(topic, 'sp:' + ch, first); return first;
+}
+const mirrorChars = () => writeChars().filter(c => DETECT[c]);
+act('spiegel', 'spiegel', 'Spiegel-Detektiv', '거꾸로 된 글자 찾기', 8, (st, ctx) => mirrorRound(st, ctx, mirrorChars(), 'spiegel'));
+act('zspiegel', 'ziffern', 'Zahlen-Detektiv', '거꾸로 된 숫자 찾기', 8, (st, ctx) => mirrorRound(st, ctx, '1234579'.split(''), 'ziffern'));
+
+/* ───────── 쓰기 칸 (줄공책) ─────────
+   trace: 따라 쓰기 (초록 점에서 시작, 화살표 방향) / free: 혼자 쓰기 */
+function makePad(host, o) {
+  const g = C.GLYPHS[o.ch];
+  const W = o.mode === 'trace' ? Math.max(80, g.w + 46) : 150;
+  const ox = (W - g.w) / 2 - g.x0;
+  const strokes = g.s.map(s => s.map(([x, y]) => [x + ox, y]));
+  const cv = document.createElement('canvas'); host.append(cv);
+  const ctx = cv.getContext('2d');
+  let sc = 1, done = strokes.map(() => false), ink = null, inks = [], bad = null, demo = null, raf = 0, drawQ = 0, pid = null, miss = 0, ghost = 0, finished = false;
+  function fit() {
+    const r = host.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    sc = Math.max(1, Math.min((r.width - 16) / W, (r.height - 16) / 100));
+    cv.width = W * sc * d; cv.height = 100 * sc * d; cv.style.width = W * sc + 'px'; cv.style.height = 100 * sc + 'px';
+    ctx.setTransform(sc * d, 0, 0, sc * d, 0, 0); draw();
+  }
+  const ro = new ResizeObserver(fit); ro.observe(host); requestAnimationFrame(fit);
+  const drawSoon = () => { if (!drawQ) drawQ = requestAnimationFrame(() => { drawQ = 0; draw(); }); };
+  const path = p => { ctx.beginPath(); if (p.length === 1) { ctx.arc(p[0][0], p[0][1], .01, 0, 7); return; } ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); };
+  function draw() {
+    ctx.clearRect(0, 0, W, 100);
+    ctx.fillStyle = '#FFF6D6'; ctx.fillRect(0, 40, W, 30);   // 가운데 칸 (소문자 높이) 노란 띠
+    ctx.lineWidth = .45; ctx.strokeStyle = '#A9BCD8';
+    for (const y of [10, 40, 100 - .3]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.lineWidth = .8; ctx.strokeStyle = '#7F98C0'; ctx.beginPath(); ctx.moveTo(0, 70); ctx.lineTo(W, 70); ctx.stroke();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const SW = 6.2;
+    if (o.mode === 'trace') {
+      const cur = done.indexOf(false);
+      strokes.forEach((s, i) => { path(s); ctx.lineWidth = SW + (s.length === 1 ? 2 : 0); ctx.strokeStyle = done[i] ? '#26231F' : '#ECE6DA'; ctx.stroke(); });
+      if (demo) {
+        for (let i = demo.from; i < demo.i; i++) { path(strokes[i]); ctx.lineWidth = SW; ctx.strokeStyle = '#26231F'; ctx.stroke(); }
+        const p = strokes[demo.i].length === 1 ? strokes[demo.i] : C.partial(strokes[demo.i], demo.len);
+        path(p); ctx.lineWidth = SW + (p.length === 1 ? 2 : 0); ctx.strokeStyle = '#26231F'; ctx.stroke();
+        const t = p[p.length - 1]; ctx.beginPath(); ctx.arc(t[0], t[1], 3.2, 0, 7); ctx.fillStyle = '#F2B400'; ctx.fill();
+      } else if (cur >= 0 && !finished) {
+        const s = strokes[cur];
+        path(s); ctx.lineWidth = SW + (s.length === 1 ? 2 : 0); ctx.strokeStyle = 'rgba(242,180,0,.55)'; ctx.stroke();
+        if (s.length > 1) {
+          ctx.save(); ctx.setLineDash([1.2, 2.4]); path(s); ctx.lineWidth = .8; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.restore();
+          // 방향 화살표: 3분의 1 지점과 끝 (동그라미는 끝이 시작점과 겹치니 중간에만)
+          const L = C.plen(s), closed = Math.hypot(s[0][0] - s[s.length - 1][0], s[0][1] - s[s.length - 1][1]) < 3;
+          const arrow = at => { const p = C.partial(s, at), b = p[p.length - 1], a = C.partial(s, Math.max(0, at - 1.5)).pop(); const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+            ctx.save(); ctx.translate(b[0], b[1]); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(3.2, 0); ctx.lineTo(-2.2, -3.2); ctx.lineTo(-2.2, 3.2); ctx.closePath(); ctx.fillStyle = '#B07F00'; ctx.fill(); ctx.restore(); };
+          if (L > 22) arrow(L * (closed ? .3 : .38));
+          if (closed) arrow(L * .7); else arrow(L);
+        }
+        ctx.beginPath(); ctx.arc(s[0][0], s[0][1], 3.6, 0, 7); ctx.fillStyle = '#2F8A57'; ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 4.6px Andika, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(cur + 1), s[0][0], s[0][1] + .3);
+      }
+    } else if (ghost > 0) {
+      ctx.globalAlpha = ghost; strokes.forEach(s => { path(s); ctx.lineWidth = SW; ctx.strokeStyle = '#B8AE9C'; ctx.stroke(); }); ctx.globalAlpha = 1;
+    }
+    const inkW = o.mode === 'trace' ? 3 : 4;
+    for (const s of inks) { path(s); ctx.lineWidth = inkW; ctx.strokeStyle = o.mode === 'trace' ? 'rgba(38,35,31,.0)' : '#26231F'; ctx.stroke(); }
+    if (ink && ink.length) { path(ink); ctx.lineWidth = inkW; ctx.strokeStyle = o.mode === 'trace' ? '#3E6CB0' : '#26231F'; ctx.stroke(); }
+    if (bad && bad.length > 1) { path(bad); ctx.lineWidth = inkW; ctx.strokeStyle = 'rgba(196,85,60,.75)'; ctx.stroke(); }
+  }
+  function play(from, to) {
+    cancelAnimationFrame(raf);
+    from = from == null ? done.indexOf(false) : from; if (from < 0) from = 0;
+    to = to == null ? strokes.length - 1 : to;
+    return new Promise(res => {
+      demo = { from, i: from, len: 0, pause: .25, end: 0 }; let last = performance.now();
+      const step = t => {
+        if (!demo) return res();
+        const dt = Math.min(.05, (t - last) / 1000); last = t;
+        if (demo.end) { demo.end -= dt; if (demo.end <= 0) { demo = null; draw(); return res(); } }
+        else if (demo.pause > 0) demo.pause -= dt;
+        else {
+          demo.len += dt * 55;
+          const L = C.plen(strokes[demo.i]);
+          if (demo.len >= L) { demo.len = L; if (demo.i >= to) demo.end = .5; else { demo.i++; demo.len = 0; demo.pause = .35; } }
+        }
+        draw(); raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    });
+  }
+  function judge(u) {
+    if (o.mode !== 'trace') return;
+    const r = C.traceJudge(u, strokes, done);
+    if (r.hit) {
+      r.hit.forEach(i => done[i] = true); miss = 0; SFX.ok();
+      if (done.every(Boolean)) { finished = true; draw(); o.onDone && o.onDone(); } else draw();
+    } else {
+      miss++; SFX.no(); bad = u; draw();
+      setTimeout(() => { bad = null; draw(); }, 500);
+      if (r.why === 'reverse') say('Andersherum! Fang beim grünen Punkt an.');
+      if (miss >= 2) { miss = 0; const c = done.indexOf(false); setTimeout(() => play(c, c), 600); }
+    }
+  }
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * 100]; };
+  cv.addEventListener('pointerdown', e => {
+    if (finished || pid !== null || o.locked) return; e.preventDefault();
+    if (demo) { demo = null; cancelAnimationFrame(raf); }
+    pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (er) {}
+    ink = [pt(e)]; draw();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid || !ink) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) ink.push(pt(ev));
+    drawSoon();
+  });
+  const up = e => {
+    if (e.pointerId !== pid) return; pid = null;
+    const u = ink; ink = null;
+    if (!u) return;
+    if (o.mode === 'trace') judge(u); else { inks.push(u); o.onInk && o.onInk(inks.length); }
+    draw();
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; ink = null; draw(); } });
+  const api = {
+    play, strokes, W,
+    get inks() { return inks; },
+    clear() { inks = []; ink = null; draw(); },
+    reset() { done = strokes.map(() => false); finished = false; miss = 0; draw(); },
+    ghost(a) { ghost = a; draw(); },
+    lock(v) { o.locked = v; },
+    destroy() { ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(drawQ); demo = null; cv.remove(); },
+  };
+  cleanups.push(api.destroy);
+
+  return api;
+}
+// 아이가 쓴 선을 작은 그림으로 (거울 글씨 비교용)
+function inkSVG(inks, h = 70) {
+  const all = inks.flat(); if (!all.length) return '';
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const x0 = Math.min(...xs) - 6, y0 = Math.min(...ys) - 6, w = Math.max(...xs) - x0 + 6, hh = Math.max(...ys) - y0 + 6;
+  return `<svg viewBox="${x0} ${y0} ${w} ${hh}" style="height:${h}px"><path d="${pathD(inks.map(s => C.resample(s, 1.5)))}" fill="none" stroke="#C4553C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+/* 쓰기 한 글자: 보기 → 따라 쓰기 → 혼자 쓰기 (거울 글씨·줄 맞춤 확인) */
+async function writeRound(st, ctx, ch, topic) {
+  const tok = ctx.tok;
+  st.innerHTML = `<div class="write"><div class="wbox"></div><div class="side">
+    <div class="steps"><span class="on" data-s="0"><i>1</i>Nachspuren</span><span data-s="1"><i>2</i>Alleine schreiben</span></div>
+    <button class="btn b-show">${I.play} Zeigen</button>
+    <button class="btn b-clear" hidden>${I.undo} Löschen</button>
+    <button class="btn main b-done" hidden>${I.check} Fertig</button>
+    <div class="fb"></div></div></div>`;
+  const box = st.querySelector('.wbox'), fb = st.querySelector('.fb');
+  const bShow = st.querySelector('.b-show'), bClear = st.querySelector('.b-clear'), bDone = st.querySelector('.b-done');
+  const steps = st.querySelectorAll('.steps span');
+  const setFb = (cls, html) => { fb.className = 'fb ' + (cls || ''); fb.innerHTML = html || ''; };
+
+  // 1) 따라 쓰기
+  let pad;
+  await new Promise(res => {
+    pad = makePad(box, { mode: 'trace', ch, onDone: () => { SFX.tada(); setFb('ok', `<b>${praise()}</b>`); later(tok, res, 900); } });
+    bShow.onclick = () => { pad.play(); };
+    const sp = async () => { await say(`${spoken(ch)}. Schau zu!`); if (!alive(tok)) return; await pad.play(0); if (!alive(tok)) return; say('Jetzt du! Fang beim grünen Punkt an.'); };
+    ctx.spk(sp); sp();
+  });
+  if (!alive(tok)) return null;
+  pad.destroy(); setFb();
+  steps[0].className = 'ok'; steps[1].className = 'on';
+
+  // 2) 혼자 쓰기
+  pad = makePad(box, { mode: 'free', ch, onInk: () => { bDone.hidden = false; } });
+  bClear.hidden = false; bDone.hidden = true;
+  const sp2 = () => say(`Jetzt alleine: ${spoken(ch)}. Schreib es auf die Linie.`);
+  ctx.spk(sp2); sp2();
+  bShow.onclick = () => { pad.ghost(.5); bShow.disabled = true; setTimeout(() => { pad.ghost(0); bShow.disabled = false; }, 1600); ctx.hinted = true; };
+  bClear.onclick = () => { pad.clear(); bDone.hidden = true; setFb(); };
+  let first = !ctx.hinted, tries = 0, result;
+  for (;;) {
+    await new Promise(r => { bDone.onclick = r; });
+    if (!alive(tok)) return null;
+    tries++;
+    const j = C.freeJudge(pad.inks, ch);
+    if (j.shape === 'ok') {
+      const p = j.place, onLine = p.base === 'ok' && p.size === 'ok';
+      let tip = '';
+      if (p.base === 'low') tip = 'Unten genau auf die dicke Linie setzen.';
+      else if (p.base === 'high') tip = 'Setz es ganz unten auf die dicke Linie.';
+      else if (p.size === 'big') tip = C.GLYPHS[ch].k === 'x' ? 'Ein bisschen kleiner: nur so hoch wie das gelbe Band.' : 'Ein bisschen kleiner.';
+      else if (p.size === 'small') tip = C.GLYPHS[ch].k === 'x' ? 'Ein bisschen größer: so hoch wie das gelbe Band.' : 'Ein bisschen größer: bis ganz oben.';
+      SFX.tada();
+      setFb('ok', `<div class="st">${starRow(onLine ? 2 : 1, 2)}</div><b>${praise()}</b>${tip ? `<span>${tip}</span>` : '<span>Schön auf der Linie!</span>'}`);
+      say(tip ? `${praise()} ${tip}` : `${praise()} Schön auf der Linie!`);
+      if (onLine && first) bonusStar();
+      result = first; pad.lock(true); bShow.disabled = bClear.disabled = bDone.disabled = true;
+      await sleep(2600); break;
+    }
+    first = false;
+    if (j.shape === 'mirror') {
+      rec(topic, 'sp:' + ch, false);
+      SFX.no();
+      setFb('no', `<b>Spiegelverkehrt!</b><div class="cmp"><div>${inkSVG(pad.inks)}<br>du</div><div>${glyphSVG(ch, { h: 70 })}<br>richtig</div></div>`);
+      await say('Ups, das ist spiegelverkehrt. Schau, so geht es.');
+    } else {
+      SFX.no();
+      const like = j.like && j.shape === 'bad' && j.like.toLowerCase() !== ch.toLowerCase() ? ` Das sieht aus wie ${/\d/.test(j.like) ? 'eine ' + j.like : 'ein ' + j.like}.` : '';
+      setFb('no', `<b>Nochmal!</b><div class="cmp"><div>${glyphSVG(ch, { h: 70 })}<br>so</div></div>`);
+      await say(j.shape === 'empty' ? `Schreib ${spoken(ch)}.` : `Hmm, schau nochmal genau.${like}`);
+    }
+    if (!alive(tok)) return null;
+    if (tries >= 3) { setFb('no', '<b>Schau zu!</b>'); pad.clear(); await showModel(pad, ch); result = false; await sleep(400); break; }
+    pad.clear(); await showModel(pad, ch); bDone.hidden = true;
+    if (!alive(tok)) return null;
+    say('Versuch es nochmal.');
+  }
+  rec(topic, 'w:' + ch, result);
+  return result;
+}
+// 혼자 쓰기 칸에 바른 모양을 잠깐 보여 주기
+async function showModel(pad, ch) { pad.ghost(.65); await sleep(1700); pad.ghost(0); }
+
+act('schreiben', 'schreiben', 'Buchstaben schreiben', '글자 따라 쓰고 혼자 쓰기', 4, (st, ctx) => {
+  const ch = pickW(writeChars(), x => 'w:' + x, ctx);
+  return writeRound(st, ctx, ch, 'schreiben');
+});
+act('ziffern', 'ziffern', 'Ziffern schreiben', '숫자 따라 쓰고 혼자 쓰기', 4, (st, ctx) => {
+  const ch = pickW('0123456789'.split(''), x => 'w:' + x, ctx);
+  return writeRound(st, ctx, ch, 'ziffern');
+});
+
+/* Mathe ─ Formen */
+act('formen', 'formen', 'Formen erkennen', '도형 이름·모서리', 8, async (st, ctx) => {
+  const t = pickW(SHAPE_KEYS, x => 'form:' + x, ctx), S0 = SHAPES[t];
+  const kind = rnd(['find', 'find', 'name', 'ecken', 'sort']);
+  let first;
+  if (kind === 'find') {
+    const opts = shuffle(SHAPE_KEYS).map(x => ({ html: shapeSVG(x), ok: x === t, t: x }));
+    first = await ask(st, ctx, { opts, cols: 4, speak: () => say(`Tippe auf ${S0.acc}.`), onRight: () => say(t === 'quadrat' ? 'Richtig! Alle vier Seiten sind gleich lang.' : t === 'rechteck' ? 'Richtig! Zwei lange und zwei kurze Seiten.' : `${praise()} ${S0.de}.`),
+      onWrong: x => say(`Das ist ${SHAPES[x.t].acc.replace(/^den /, 'ein ').replace(/^das /, 'ein ')}. Tippe auf ${S0.acc}.`), wait: 2000 });
+  } else if (kind === 'name') {
+    const opts = SHAPE_KEYS.map(x => ({ html: `<span class="nm">${SHAPES[x].de}</span>`, ok: x === t, w: SHAPES[x].de }));
+    first = await ask(st, ctx, { top: shapeSVG(t).replace('class="sh"', 'class="sh" style="width:190px;height:190px"'), opts, cols: 4, speak: os => sayOpts('Wie heißt diese Form?', os.map(x => [x.w, x.el])), onRight: () => say(S0.de) });
+  } else if (kind === 'ecken') {
+    const nums = t === 'kreis' ? [0, 1, 3, 4] : shuffle([...new Set([S0.ecken, 3, 4, 5, 0, 2])].filter(n => n !== S0.ecken)).slice(0, 3).concat(S0.ecken).sort((a, b) => a - b);
+    const opts = nums.map(n => ({ html: `<span class="num">${n}</span>`, ok: n === S0.ecken }));
+    first = await ask(st, ctx, { top: shapeSVG(t).replace('class="sh"', 'class="sh" style="width:190px;height:190px"'), opts, cols: 4, speak: () => say(`Wie viele Ecken hat ${S0.acc}?`),
+      onRight: () => say(S0.ecken ? `${S0.ecken} Ecken!` : 'Ein Kreis hat keine Ecken!'), wait: 1800 });
+  } else {
+    first = await new Promise(res => {
+      const k = 2 + Math.floor(Math.random() * 3);
+      const others = SHAPE_KEYS.filter(x => x !== t);
+      const items = shuffle([...Array(k).fill(t), ...Array.from({ length: 8 - k }, (_, i) => i < 2 && (t === 'quadrat' || t === 'rechteck') ? (t === 'quadrat' ? 'rechteck' : 'quadrat') : rnd(others))]);
+      st.innerHTML = `<div class="hint">Tippe alle ${S0.pl} an.</div><div class="grid8">${items.map((x, i) => `<button class="opt" data-i="${i}">${shapeSVG(x).replace('class="sh"', 'class="sh" style="width:96px;height:96px"')}</button>`).join('')}</div>`;
+      const sp = () => say(`Tippe alle ${S0.pl} an.`); ctx.spk(sp); sp();
+      let got = 0, f = true, lock = false;
+      st.querySelectorAll('.grid8 .opt').forEach(b => b.addEventListener('click', () => {
+        if (lock || b.classList.contains('found')) return;
+        const x = items[+b.dataset.i];
+        if (x === t) { b.classList.add('found'); SFX.tap(); if (++got === k) { lock = true; SFX.ok(); say(`${praise()} ${k} ${S0.pl}.`); later(ctx.tok, () => res(f), 1600); } }
+        else { f = false; lock = true; b.classList.add('wrong'); SFX.no(); say(`Das ist ${SHAPES[x].acc.replace('den', 'ein').replace('das', 'ein')}.`); st.classList.add('think'); later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1800); }
+      }));
+    });
+  }
+  rec('formen', 'form:' + t, first); return first;
+});
+
+/* Mathe ─ Formen zählen (그림 속 도형 세기) — 센 도형은 눌러서 표시 */
+act('fzaehlen', 'formen', 'Formen zählen', '그림 속 도형 세기', 5, async (st, ctx) => {
+  const t = pickW(SHAPE_KEYS, x => 'fz:' + x, ctx), S0 = SHAPES[t];
+  const k = 1 + Math.floor(Math.random() * 5), total = Math.min(11, k + 4 + Math.floor(Math.random() * 4));
+  const cells = shuffle(Array.from({ length: 12 }, (_, i) => i)).slice(0, total);
+  const others = SHAPE_KEYS.filter(x => x !== t);
+  const types = shuffle([...Array(k).fill(t), ...Array.from({ length: total - k }, () => rnd(others))]);
+  const g = cells.map((c, i) => {
+    const x = (c % 4) * 100 + 4 + Math.random() * 12, y = (c >> 2) * 88 + 4 + Math.random() * 6, o = shapeOpts(types[i]);
+    o.x = x; o.y = y; o.sz = .78 + Math.random() * .1;
+    return `<g class="s" data-i="${i}">${shapeEl(types[i], o)}<circle class="ck" cx="${x + 50 * o.sz}" cy="${y + 50 * o.sz}" r="9" fill="#26231F" stroke="#fff" stroke-width="2.5"/></g>`;
+  }).join('');
+  const nums = shuffle([...new Set([k, k + 1, Math.max(0, k - 1), k + 2, k + 3])].filter(n => n !== k)).slice(0, 3).concat(k).sort((a, b) => a - b);
+  const opts = nums.map(n => ({ html: `<span class="num">${n}</span>`, ok: n === k }));
+  const first = await ask(st, ctx, {
+    top: `<svg class="scene" viewBox="0 0 412 272">${g}</svg>`, opts, cols: 4,
+    speak: () => say(`Wie viele ${S0.pl} siehst du?`), onRight: () => say(`${k} ${k === 1 ? S0.de : S0.pl}!`), wait: 1800,
+  });
+  rec('formen', 'fz:' + t, first); return first;
+});
+// 그림 속 도형 누르면 ✓ 표시 (세면서 표시하기)
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('svg.scene g.s'); if (g) { g.classList.toggle('mk'); SFX.tick(); } });
+
+/* Mathe ─ Strichliste lesen */
+act('strichlesen', 'strich', 'Strichliste lesen', '줄 긋기 세기', 6, async (st, ctx) => {
+  const band = pickW(['klein', 'mittel', 'gross'], x => 'tl:' + x, ctx);
+  const n = band === 'klein' ? 3 + Math.floor(Math.random() * 5) : band === 'mittel' ? 8 + Math.floor(Math.random() * 6) : 14 + Math.floor(Math.random() * 7);
+  const ds = shuffle([n + 1, n - 1, n + 5, n - 5, n + 4, n - 4].filter(x => x > 0 && x !== n)).slice(0, 3);
+  const opts = [n, ...ds].sort((a, b) => a - b).map(x => ({ html: `<span class="num">${x}</span>`, ok: x === n }));
+  const first = await ask(st, ctx, {
+    top: `<div class="tbig">${tallySVG(n, 90)}</div>`, opts, cols: 4,
+    speak: () => say('Wie viele Striche sind das?'), onRight: () => say(`${n}!`),
+    onWrong: () => say('Tipp: Ein Bündel mit dem schrägen Strich sind fünf.'),
+  });
+  rec('strich', 'tl:' + band, first); return first;
+});
+
+/* 손가락으로 Strichliste 긋기: 세로 4개 다음 5번째는 비스듬히 */
+function tallyPad(host, o = {}) {
+  host.classList.add('tpad');
+  host.innerHTML = `<div class="ph">${o.ph || ''}</div><div class="svgw"></div><canvas></canvas>`;
+  const cv = host.querySelector('canvas'), wrap = host.querySelector('.svgw'), ph = host.querySelector('.ph'), cx = cv.getContext('2d');
+  let marks = 0, pid = null, ink = null, errT = 0;
+  const H = o.h || 70;
+  function fit() { const r = host.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; cx.setTransform(d, 0, 0, d, 0, 0); drawInk(); }
+  const ro = new ResizeObserver(fit); ro.observe(host);
+  function render() { wrap.innerHTML = marks ? tallySVG(marks, H) : ''; ph.style.display = marks ? 'none' : ''; o.onChange && o.onChange(marks); }
+  function drawInk() { cx.clearRect(0, 0, cv.width, cv.height); if (ink && ink.length > 1) { cx.beginPath(); cx.moveTo(ink[0][0], ink[0][1]); ink.forEach(p => cx.lineTo(p[0], p[1])); cx.lineWidth = 5; cx.lineCap = 'round'; cx.strokeStyle = 'rgba(62,108,176,.6)'; cx.stroke(); } }
+  function err(msg) {
+    host.classList.remove('err'); void host.offsetWidth; host.classList.add('err'); SFX.no();
+    clearTimeout(errT); errT = setTimeout(() => host.classList.remove('err'), 600);
+    o.onErr && o.onErr(); say(msg);
+  }
+  const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { if (pid !== null || o.locked) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (er) {} ink = [pt(e)]; });
+  cv.addEventListener('pointermove', e => { if (e.pointerId !== pid || !ink) return; ink.push(pt(e)); drawInk(); });
+  cv.addEventListener('pointerup', e => {
+    if (e.pointerId !== pid) return; pid = null;
+    const k = C.tallyKind(ink); ink = null; drawInk();
+    if (!k) return;
+    const inGroup = marks % 5;
+    if (k === 'v') { if (inGroup === 4) return err('Halt! Der fünfte Strich geht schräg durch die vier.'); }
+    else if (inGroup !== 4) return err(inGroup === 0 ? 'Fang mit Strichen von oben nach unten an.' : 'Erst vier Striche nach unten. Der fünfte geht schräg!');
+    marks++; SFX.tap(); render();
+  });
+  cv.addEventListener('pointercancel', () => { pid = null; ink = null; drawInk(); });
+  render(); requestAnimationFrame(fit);
+  const api = { get n() { return marks; }, undo() { if (marks) { marks--; render(); } }, clear() { marks = 0; render(); }, lock(v) { o.locked = v; }, destroy() { ro.disconnect(); } };
+  cleanups.push(api.destroy);
+  return api;
+}
+
+/* Mathe ─ Strichliste malen */
+act('strichmalen', 'strich', 'Strichliste malen', '숫자만큼 줄 긋기', 4, (st, ctx) => new Promise(res => {
+  const n = pickW([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], x => 'tm:' + (x > 9 ? 'gross' : x > 5 ? 'mittel' : 'klein'), ctx);
+  st.innerHTML = `<div class="tmake"><div class="biglet">${n}</div><div class="padw"></div><div class="rowbtns"><button class="btn b-un" style="min-width:160px">${I.undo} Zurück</button><button class="btn main b-ok" style="min-width:200px">${I.check} Fertig</button></div></div>`;
+  let first = true;
+  const pad = tallyPad(st.querySelector('.padw'), { h: 96, ph: 'Hier mit dem Finger Striche ziehen', onErr: () => { first = false; } });
+  const sp = () => say(`Mach eine Strichliste für ${n}.`); ctx.spk(sp); sp();
+  st.querySelector('.b-un').onclick = () => pad.undo();
+  st.querySelector('.b-ok').onclick = () => {
+    if (pad.n === n) { pad.lock(true); SFX.ok(); say(`${praise()} ${n} Striche.`); rec('strich', 'tm:' + (n > 9 ? 'gross' : n > 5 ? 'mittel' : 'klein'), first); later(ctx.tok, () => res(first), 1600); }
+    else { first = false; SFX.no(); say(pad.n < n ? `Das sind ${pad.n}. Es fehlen noch Striche.` : `Das sind ${pad.n}. Das ist zu viel.`); }
+  };
+}));
+
+/* Mathe ─ Zählen und Strichliste machen */
+const ITEMS = [['🍎', 'Äpfel'], ['🍌', 'Bananen'], ['🍐', 'Birnen'], ['🐞', 'Käfer'], ['🐟', 'Fische'], ['⭐', 'Sterne'], ['🌸', 'Blumen'], ['🚗', 'Autos']];
+act('strichzaehlen', 'strich', 'Zählen + Strichliste', '세어서 줄 긋기 표 만들기', 2, (st, ctx) => new Promise(res => {
+  const kinds = shuffle(ITEMS).slice(0, Math.random() < .5 ? 2 : 3);
+  const counts = kinds.map(() => 2 + Math.floor(Math.random() * 8));
+  const all = shuffle(kinds.flatMap((k, i) => Array(counts[i]).fill(i)));
+  const spots = [];
+  for (const kd of all) {
+    let p, t = 0;
+    do { p = [8 + Math.random() * 84, 8 + Math.random() * 84]; t++; } while (t < 200 && spots.some(q => Math.hypot(q[0] - p[0], (q[1] - p[1]) * .9) < 14));
+    spots.push(p);
+  }
+  st.innerHTML = `<div class="tcount"><div class="field">${all.map((kd, i) => `<span data-i="${i}" style="left:${spots[i][0]}%;top:${spots[i][1]}%">${kinds[kd][0]}</span>`).join('')}</div>
+    <div class="rows">${kinds.map((k, i) => `<div class="trow" data-r="${i}"><div class="em">${k[0]}</div><div class="tp"></div><button class="un">${I.undo}</button></div>`).join('')}
+    <button class="btn main b-ok">${I.check} Fertig</button></div></div>`;
+  let first = true, checks = 0;
+  const pads = kinds.map((k, i) => {
+    const row = st.querySelector(`.trow[data-r="${i}"]`);
+    const p = tallyPad(row.querySelector('.tp'), { h: 56, onErr: () => { first = false; }, onChange: () => row.classList.remove('bad', 'good') });
+    row.querySelector('.un').onclick = () => p.undo();
+    return p;
+  });
+  st.querySelectorAll('.field span').forEach(s => s.addEventListener('click', () => { s.classList.toggle('x'); SFX.tick(); }));
+  const sp = () => say('Zähle die Bilder. Mach für jedes eine Strichliste. Tipp: Was du gezählt hast, kannst du antippen.');
+  ctx.spk(sp); sp();
+  st.querySelector('.b-ok').onclick = () => {
+    checks++;
+    let allOk = true;
+    pads.forEach((p, i) => { const row = st.querySelector(`.trow[data-r="${i}"]`), ok = p.n === counts[i]; row.classList.toggle('good', ok); row.classList.toggle('bad', !ok); if (!ok) allOk = false; });
+    if (allOk) { SFX.tada(); say(praise() + ' Alles richtig gezählt!'); pads.forEach(p => p.lock(true)); rec('strich', 'tz', first); later(ctx.tok, () => res(first), 2000); }
+    else {
+      first = false; SFX.no();
+      const bad = kinds.filter((k, i) => pads[i].n !== counts[i]);
+      if (checks >= 3) bad.forEach(k => { const i = kinds.indexOf(k); st.querySelector(`.trow[data-r="${i}"] .em`).insertAdjacentHTML('beforeend', `<div style="font-size:16px;font-weight:700">${counts[i]}</div>`); });
+      say(`Bei den ${bad.map(k => k[1]).join(' und ')} stimmt es noch nicht. Zähl nochmal!`);
+    }
+  };
+}));
+
+/* Mathe ─ Formen-Bild: 도형으로 된 그림(로봇·집·로켓·성)
+   1) 도형마다 정해진 색으로 칠하기 (Kreis rot, Dreieck blau …  — 색은 그림마다 바뀜)
+   2) 그 그림의 도형을 세어 Strichliste 만들기 */
+// k 원 [cx,cy,r] · q 정사각형 [x,y,변] · r 직사각형 [x,y,w,h] (긴 변이 1.5배 이상) · d 삼각형 [x1,y1,x2,y2,x3,y3]
+const BILDER = [
+  { de: 'Roboter', s: [
+    ['r', 192, 42, 16, 34], ['k', 200, 30, 15],
+    ['d', 140, 100, 140, 160, 106, 130], ['d', 260, 100, 260, 160, 294, 130],
+    ['q', 140, 72, 120], ['k', 175, 116, 17], ['k', 225, 116, 17], ['r', 165, 152, 70, 22],
+    ['q', 185, 192, 30],
+    ['r', 45, 236, 62, 24], ['r', 293, 236, 62, 24], ['k', 34, 248, 18], ['k', 366, 248, 18],
+    ['r', 105, 222, 190, 120], ['k', 160, 258, 13], ['k', 200, 258, 13], ['k', 240, 258, 13], ['d', 174, 330, 226, 330, 200, 290],
+    ['r', 140, 342, 34, 80], ['r', 226, 342, 34, 80], ['q', 133, 422, 48], ['q', 219, 422, 48],
+  ] },
+  { de: 'Haus', s: [
+    ['k', 58, 62, 36], ['k', 262, 50, 22], ['k', 296, 42, 28], ['k', 332, 52, 21],
+    ['r', 258, 96, 30, 70], ['d', 68, 202, 332, 202, 200, 84], ['k', 200, 160, 20],
+    ['q', 100, 202, 200], ['q', 122, 228, 54], ['q', 224, 228, 54], ['r', 170, 304, 60, 98],
+    ['r', 344, 340, 24, 72], ['k', 356, 306, 40], ['d', 6, 412, 76, 412, 41, 318],
+  ] },
+  { de: 'Rakete', s: [
+    ['k', 338, 412, 40], ['k', 58, 70, 15], ['k', 352, 160, 12], ['k', 50, 300, 12],
+    ['r', 258, 52, 38, 16], ['r', 344, 52, 38, 16], ['q', 298, 38, 44],
+    ['d', 150, 286, 150, 352, 98, 368], ['d', 250, 286, 250, 352, 302, 368],
+    ['r', 150, 130, 100, 222], ['d', 150, 130, 250, 130, 200, 36], ['k', 200, 192, 25], ['k', 200, 264, 18],
+    ['q', 170, 352, 60], ['d', 172, 412, 228, 412, 200, 472],
+  ] },
+  { de: 'Burg', s: [
+    ['k', 200, 66, 32],
+    ['r', 40, 150, 80, 250], ['r', 280, 150, 80, 250], ['d', 28, 152, 132, 152, 80, 66], ['d', 268, 152, 372, 152, 320, 66],
+    ['k', 80, 205, 15], ['k', 320, 205, 15],
+    ['q', 128, 206, 26], ['q', 187, 206, 26], ['q', 246, 206, 26], ['q', 120, 232, 160],
+    ['k', 200, 268, 17], ['r', 174, 300, 52, 92],
+  ] },
+];
+const BT = { k: 'kreis', q: 'quadrat', r: 'rechteck', d: 'dreieck' };
+const FARBEN = [['rot', '#FF6B57'], ['blau', '#4C93EE'], ['gelb', '#FFC531'], ['grün', '#3FC174']];
+function bildShape(sh, fill, i) {
+  const [k, ...v] = sh, st = `fill="${fill}" stroke="#3B2A14" stroke-width="3.2" stroke-linejoin="round" class="f"`;
+  let el, cx, cy;
+  if (k === 'k') { el = `<circle cx="${v[0]}" cy="${v[1]}" r="${v[2]}" ${st}/>`; cx = v[0]; cy = v[1]; }
+  else if (k === 'q') { el = `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[2]}" ${st}/>`; cx = v[0] + v[2] / 2; cy = v[1] + v[2] / 2; }
+  else if (k === 'r') { el = `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" ${st}/>`; cx = v[0] + v[2] / 2; cy = v[1] + v[3] / 2; }
+  else { el = `<polygon points="${v[0]},${v[1]} ${v[2]},${v[3]} ${v[4]},${v[5]}" ${st}/>`; cx = (v[0] + v[2] + v[4]) / 3; cy = (v[1] + v[3] + v[5]) / 3 + 4; }
+  return [`<g class="ps" data-i="${i}">${el}</g>`, `<g class="ck" data-i="${i}"><circle cx="${cx}" cy="${cy}" r="10" fill="#3B2A14" stroke="#fff" stroke-width="3"/><path d="M${cx - 4.5} ${cy}l3 3 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>`];
+}
+// 작은 도형 그림 (범례·표)
+function miniShape(t, fill = '#fff') {
+  const st = `fill="${fill}" stroke="#3B2A14" stroke-width="2.6" stroke-linejoin="round"`;
+  const el = t === 'kreis' ? `<circle cx="20" cy="20" r="15" ${st}/>` : t === 'dreieck' ? `<polygon points="20,5 36,34 4,34" ${st}/>` : t === 'quadrat' ? `<rect x="7" y="7" width="26" height="26" ${st}/>` : `<rect x="2" y="12" width="36" height="17" ${st}/>`;
+  return `<svg viewBox="0 0 40 40">${el}</svg>`;
+}
+act('formbild', 'formen', 'Formen-Bild', '도형 색칠하고 줄 긋기로 세기', 1, (st, ctx) => new Promise(res => {
+  const tok = ctx.tok;
+  const B = pickW(BILDER, b => 'bild:' + b.de, ctx);
+  const types = ['kreis', 'dreieck', 'quadrat', 'rechteck'];
+  const cols = shuffle(FARBEN), colOf = {}; types.forEach((t, i) => colOf[t] = cols[i]);
+  const tOf = B.s.map(sh => BT[sh[0]]);
+  const filled = B.s.map(() => null);
+  let sel = null, phase = 1, firstColor = true, firstCount = true, checks = 0;
+  st.innerHTML = `<div class="robo"><div class="robo-pic"><svg viewBox="0 0 400 480">${(() => { const p = B.s.map((sh, i) => bildShape(sh, '#fff', i)); return p.map(x => x[0]).join('') + '<g class="cks">' + p.map(x => x[1]).join('') + '</g>'; })()}</svg></div><div class="rpanel"></div></div>`;
+  const svg = st.querySelector('.robo-pic svg'), panel = st.querySelector('.rpanel');
+  const gs = [...svg.querySelectorAll('.ps')];
+
+  // ── 1단계: 색칠하기 ──
+  panel.innerHTML = `<div class="hint">Male das Bild an!</div>
+    ${types.map(t => `<button class="lg chunky" data-t="${t}" style="--sel:${colOf[t][1]}">${miniShape(t)}<span class="ar">→</span><span class="cdot" style="background:${colOf[t][1]}"></span><b>${colOf[t][0]}</b><span class="pen">${I.check}</span></button>`).join('')}
+    <button class="btn main b-ok">${I.check} Fertig</button>`;
+  const rows = [...panel.querySelectorAll('.lg')];
+  const choose = t => { sel = t; rows.forEach(r => r.classList.toggle('sel', r.dataset.t === t)); SFX.tap(); };
+  rows.forEach(r => r.onclick = () => { choose(r.dataset.t); say(colOf[r.dataset.t][0]); });
+  const sp1 = () => sayOpts('Male das Bild an. Jede Form hat ihre Farbe.', types.map((t, i) => [`${SHAPES[t].pl} ${colOf[t][0]}`, rows[i]]));
+  ctx.spk(sp1); sp1();
+  svg.addEventListener('click', e => {
+    const g = e.target.closest('.ps'); if (!g) return;
+    const i = +g.dataset.i;
+    if (phase === 1) {
+      if (!sel) { SFX.no(); say('Tippe zuerst rechts auf eine Farbe.'); rows.forEach(r => { r.classList.remove('wig'); void r.offsetWidth; r.classList.add('wig'); }); return; }
+      filled[i] = sel; g.classList.remove('miss', 'bad', 'pop'); void g.getBoundingClientRect(); g.classList.add('pop');
+      g.querySelector('.f').setAttribute('fill', colOf[sel][1]); SFX.tick();
+    } else { svg.querySelector(`.ck[data-i="${i}"]`).classList.toggle('on'); SFX.tick(); }
+  });
+  panel.querySelector('.b-ok').onclick = function check1() {
+    if (phase !== 1) return;
+    const empty = filled.map((f, i) => f ? -1 : i).filter(i => i >= 0);
+    const wrong = filled.map((f, i) => f && f !== tOf[i] ? i : -1).filter(i => i >= 0);
+    if (!empty.length && !wrong.length) {
+      phase = 2; SFX.tada(); rec('formen', 'bild:farbe', firstColor);
+      later(tok, startCount, 900); return;
+    }
+    SFX.no();
+    if (wrong.length) {
+      firstColor = false;
+      const qr = wrong.some(i => tOf[i] === 'quadrat' || tOf[i] === 'rechteck');
+      wrong.forEach(i => { gs[i].classList.add('bad'); filled[i] = null; gs[i].querySelector('.f').setAttribute('fill', '#fff'); });
+      say(qr ? 'Schau nochmal genau! Ein Quadrat hat vier gleich lange Seiten. Ein Rechteck ist länger.' : 'Schau nochmal genau, welche Form das ist.');
+    } else {
+      empty.forEach(i => { gs[i].classList.remove('miss'); void gs[i].getBoundingClientRect(); gs[i].classList.add('miss'); });
+      say(`Da ${empty.length === 1 ? 'fehlt noch eine Form' : 'fehlen noch ' + empty.length + ' Formen'}.`);
+    }
+  };
+
+  // ── 2단계: 세어서 Strichliste ──
+  function startCount() {
+    const counts = types.map(t => tOf.filter(x => x === t).length);
+    panel.innerHTML = `<div class="hint">Zähle und mach eine Strichliste!</div>
+      ${types.map((t, i) => `<div class="trow" data-r="${i}"><div class="em">${miniShape(t, colOf[t][1])}</div><div class="tp"></div><button class="un">${I.undo}</button></div>`).join('')}
+      <button class="btn main b-ok2">${I.check} Fertig</button>`;
+    const pads = types.map((t, i) => {
+      const row = panel.querySelector(`.trow[data-r="${i}"]`);
+      const p = tallyPad(row.querySelector('.tp'), { h: 50, onErr: () => { firstCount = false; }, onChange: () => row.classList.remove('bad', 'good') });
+      row.querySelector('.un').onclick = () => p.undo();
+      return p;
+    });
+    const sp2 = () => say('Super gemalt! Jetzt zähle die Formen und mach eine Strichliste. Was du gezählt hast, kannst du im Bild antippen.');
+    ctx.spk(sp2); sp2();
+    panel.querySelector('.b-ok2').onclick = () => {
+      checks++;
+      let ok = true;
+      pads.forEach((p, i) => { const row = panel.querySelector(`.trow[data-r="${i}"]`), good = p.n === counts[i]; row.classList.toggle('good', good); row.classList.toggle('bad', !good); if (!good) ok = false; });
+      if (ok) { SFX.tada(); confetti(40); say(`${praise()} Alles richtig gezählt!`); pads.forEach(p => p.lock(true)); rec('strich', 'bild:zaehlen', firstCount); later(tok, () => res(firstColor && firstCount), 2600); return; }
+      firstCount = false; SFX.no();
+      const bad = types.filter((t, i) => pads[i].n !== counts[i]);
+      if (checks >= 3) bad.forEach(t => { const i = types.indexOf(t); const em = panel.querySelector(`.trow[data-r="${i}"] .em`); if (!em.querySelector('.ans')) em.insertAdjacentHTML('beforeend', `<div class="ans">${counts[i]}</div>`); });
+      say(`Bei den ${bad.map(t => SHAPES[t].pl).join(' und ')} stimmt es noch nicht. Zähl nochmal!`);
+    };
+  }
+}));
+
+/* ───────── 오늘의 복습: 약한 부분에서 골라 4묶음 ───────── */
+const errRate = t => { const s = (S.stat[t] || []).slice(-20); return s.length ? 1 - s.reduce((a, b) => a + b, 0) / s.length : .3; };
+const daysAgo = d => d ? Math.round((new Date(today()) - new Date(d)) / 864e5) : 99;
+function makePlan() {
+  let pool = Object.keys(TOPICS).filter(t => S.focus[t]);
+  if (!pool.length) pool = Object.keys(TOPICS);
+  const want = Math.min(4, pool.length), plan = [];
+  let lastG = null;
+  while (plan.length < want) {
+    const left = pool.filter(t => !plan.some(p => p.t === t));
+    const alt = left.filter(t => TOPICS[t].g !== lastG);
+    const cand = alt.length ? alt : left;
+    const ws = cand.map(t => 1 + 3 * errRate(t) + Math.min(3, daysAgo(S.seen[t])) * .5);
+    let r = Math.random() * ws.reduce((a, b) => a + b, 0), t = cand[cand.length - 1];
+    for (let i = 0; i < cand.length; i++) { r -= ws[i]; if (r <= 0) { t = cand[i]; break; } }
+    const acts = TOPICS[t].acts, k = (S.rot[t] || 0) % acts.length;
+    S.rot[t] = (S.rot[t] || 0) + 1;
+    plan.push({ t, a: acts[k][0], n: acts[k][1] });
+    lastG = TOPICS[t].g;
+  }
+  return plan;
+}
+function dayState() {
+  if (!S.day || S.day.date !== today()) { S.day = { date: today(), plan: makePlan(), done: 0 }; save(); }
+  return S.day;
+}
+function streak() {
+  let n = 0; const d = new Date();
+  if (!(S.log[ymd(d)] || {}).day) d.setDate(d.getDate() - 1);
+  while ((S.log[ymd(d)] || {}).day) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+/* ───────── 생쥐 Mimi (학교 교과서 'Mimi, die Lesemaus'에서 이름만 빌린 우리 쥐) ─────────
+   기분: '' 보통(눈 깜빡·꼬리 살랑) / happy 맞았을 때(깡충, 귀 쫑긋, 손 흔들기) / oops 틀렸을 때(갸우뚱) */
+function mimiSVG(cls = '') {
+  const K = '#3B2A14', F = '#CFC2B3', D = '#B5A493', P = '#F7B3B3';
+  return `<svg class="mimi ${cls}" viewBox="0 0 120 130" aria-hidden="true">
+  <ellipse cx="60" cy="126" rx="32" ry="4" fill="#000" opacity=".08"/>
+  <g class="ob">
+    <g class="tail"><path d="M86 112C104 118 114 102 106 92C100 84 106 74 114 78" fill="none" stroke="${P}" stroke-width="4.5" stroke-linecap="round"/><path d="M86 112C104 118 114 102 106 92C100 84 106 74 114 78" fill="none" stroke="${K}" stroke-width="1.2" stroke-linecap="round" opacity=".35"/></g>
+    <ellipse cx="46" cy="120" rx="10" ry="5.5" fill="${D}" stroke="${K}" stroke-width="2.5"/>
+    <ellipse cx="74" cy="120" rx="10" ry="5.5" fill="${D}" stroke="${K}" stroke-width="2.5"/>
+    <path d="M60 76C82 76 90 92 90 104C90 116 78 121 60 121C42 121 30 116 30 104C30 92 38 76 60 76Z" fill="${F}" stroke="${K}" stroke-width="3"/>
+    <ellipse cx="60" cy="105" rx="17" ry="13" fill="#F4ECE2"/>
+    <g class="wl"><ellipse cx="33" cy="96" rx="7" ry="10" transform="rotate(25 33 96)" fill="${F}" stroke="${K}" stroke-width="2.5"/></g>
+    <g class="wr"><ellipse cx="87" cy="96" rx="7" ry="10" transform="rotate(-25 87 96)" fill="${F}" stroke="${K}" stroke-width="2.5"/></g>
+    <g class="el"><circle cx="30" cy="30" r="21" fill="${D}" stroke="${K}" stroke-width="3"/><circle cx="31" cy="31" r="12.5" fill="${P}"/></g>
+    <g class="er"><circle cx="90" cy="30" r="21" fill="${D}" stroke="${K}" stroke-width="3"/><circle cx="89" cy="31" r="12.5" fill="${P}"/></g>
+    <path d="M60 24C83 24 94 40 94 56C94 74 79 84 60 84C41 84 26 74 26 56C26 40 37 24 60 24Z" fill="${F}" stroke="${K}" stroke-width="3"/>
+    <g class="eo"><g class="pup"><ellipse cx="47" cy="54" rx="5.6" ry="7" fill="${K}"/><ellipse cx="73" cy="54" rx="5.6" ry="7" fill="${K}"/><circle cx="49" cy="51" r="2.2" fill="#fff"/><circle cx="75" cy="51" r="2.2" fill="#fff"/></g></g>
+    <g class="eh" fill="none" stroke="${K}" stroke-width="3.4" stroke-linecap="round"><path d="M40 57q7-9 14 0M66 57q7-9 14 0"/></g>
+    <g class="ex"><circle cx="47" cy="55" r="3.6" fill="${K}"/><circle cx="73" cy="55" r="3.6" fill="${K}"/><path d="M38 42l11 3M82 42l-11 3" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/></g>
+    <ellipse cx="35" cy="66" rx="5.5" ry="3.3" fill="#FF8A7A" opacity=".55"/><ellipse cx="85" cy="66" rx="5.5" ry="3.3" fill="#FF8A7A" opacity=".55"/>
+    <path d="M41 66H25M41 71L26 76M79 66H95M79 71L94 76" stroke="${K}" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+    <ellipse cx="60" cy="66" rx="5.5" ry="4.2" fill="#F48C9A" stroke="${K}" stroke-width="2"/>
+    <path d="M54.5 73q2.75 3.5 5.5 0q2.75 3.5 5.5 0" fill="none" stroke="${K}" stroke-width="2" stroke-linecap="round"/>
+    <g><path d="M60 86L46 79V93Z M60 86L74 79V93Z" fill="#FFC531" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="60" cy="86" r="4" fill="#E3A20B" stroke="${K}" stroke-width="2"/></g>
+  </g></svg>`;
+}
+let moodT = 0;
+function mood(m, ms = 1300) {
+  document.querySelectorAll('.mimi').forEach(o => { o.classList.remove('happy', 'oops'); void o.getBoundingClientRect(); if (m) o.classList.add(m); });
+  clearTimeout(moodT);
+  if (m) moodT = setTimeout(() => document.querySelectorAll('.mimi').forEach(o => o.classList.remove('happy', 'oops')), ms);
+}
+for (const [k, m] of [['ok', 'happy'], ['tada', 'happy'], ['no', 'oops']]) { const f = SFX[k]; SFX[k] = (...a) => { mood(m, k === 'tada' ? 1800 : 1300); return f(...a); }; }
+
+/* ⭐ 별이 위쪽 별 칸으로 날아가기 */
+let lastTap = null;
+document.addEventListener('pointerdown', e => { lastTap = e.target.closest && e.target.closest('.opt, .btn, .tpad, .wbox, .field, .scene, .robo-pic'); }, { capture: true });
+function starFly(n = 1) {
+  const to = document.querySelector('.bar .stars, .top .stars');
+  if (!to) { updStars(); return; }
+  const src = lastTap && lastTap.isConnected ? lastTap.getBoundingClientRect() : { left: innerWidth / 2 - 20, top: innerHeight / 2, width: 40, height: 40 };
+  const t = to.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('div'); f.className = 'fly'; f.innerHTML = I.star; document.body.append(f);
+    const x0 = src.left + src.width / 2 - 23, y0 = src.top + src.height / 2 - 23, x1 = t.left + 6, y1 = t.top + 2;
+    const mx = (x0 + x1) / 2 + (i - n / 2) * 40, my = Math.min(y0, y1) - 80;
+    const an = f.animate([
+      { transform: `translate(${x0}px,${y0}px) scale(.4)`, opacity: 0 },
+      { transform: `translate(${x0}px,${y0 - 30}px) scale(1.3)`, opacity: 1, offset: .2 },
+      { transform: `translate(${mx}px,${my}px) scale(1.1) rotate(160deg)`, offset: .6 },
+      { transform: `translate(${x1}px,${y1}px) scale(.7) rotate(300deg)`, opacity: 1 },
+    ], { duration: 900, delay: i * 140, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'both' });
+    an.onfinish = () => { f.remove(); updStars(); to.classList.remove('bump'); void to.offsetWidth; to.classList.add('bump'); SFX.tick(); };
+  }
+}
+// 축하 색종이 (별·동그라미·세모·네모)
+function confetti(n = 46) {
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cols = ['#FFC531', '#FF6B57', '#3D8BEB', '#34B866', '#B07CE8'];
+  const shp = c => rnd([I.star.replace(/#F2B400/g, c).replace(/#C99200/g, c), `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.5" fill="${c}"/></svg>`, `<svg viewBox="0 0 10 10"><path d="M5 .5L9.5 9H.5z" fill="${c}"/></svg>`, `<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1" fill="${c}"/></svg>`]);
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i');
+    s.innerHTML = shp(rnd(cols));
+    s.style.left = Math.random() * 100 + '%'; s.style.animationDelay = Math.random() * .6 + 's';
+    const z = 12 + Math.random() * 20; s.style.width = s.style.height = z + 'px';
+    s.style.setProperty('--dx', Math.random() * 200 - 100 + 'px'); s.style.setProperty('--r', Math.random() * 720 - 360 + 'deg');
+    box.append(s);
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 3600);
+}
+
+/* ───────── 화면: 처음 ───────── */
+const SUBJ_ICON = {
+  de: `<svg viewBox="0 0 40 40">${glyphIcon('A', 5, 8, .4, '', '#fff').replace(/stroke-width="[^"]+"/, 'stroke-width="9"')}${glyphIcon('a', 24, 8, .4, '', '#fff').replace(/stroke-width="[^"]+"/, 'stroke-width="9"')}</svg>`,
+  ma: `<svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"><path d="M12 9v22M6 20h12M24 14h11M24 26h11"/></svg>`,
+};
+const GREET = ['Hallo Davin! Was üben wir heute?', 'Hallo Davin! Schön, dass du da bist!', 'Hallo Davin! Los geht’s!'];
+function home() {
+  const D = dayState(), allDone = D.done >= D.plan.length;
+  const d0 = new Date(); d0.setDate(d0.getDate() - (d0.getDay() + 6) % 7);
+  const wk = Array.from({ length: 7 }, (_, i) => { const d = new Date(d0); d.setDate(d0.getDate() + i); return `<i>${(S.log[ymd(d)] || {}).day ? I.star : I.star0}${'MDMDFSS'[i]}</i>`; }).join('');
+  const tile = id => { const A = ACTS[id]; return `<button class="tile chunky" data-a="${id}"><span class="ic">${ICONS[id] || ''}</span><span><b>${A.de}</b><small class="ko">${A.ko}</small></span>${S.focus[A.topic] && errRate(A.topic) > .3 && (S.stat[A.topic] || []).length > 3 ? '<span class="dot"></span>' : ''}</button>`; };
+  const ids = g => Object.keys(ACTS).filter(id => TOPICS[ACTS[id].topic].g === g);
+  const path = D.plan.map((p, i) => `${i ? '<span class="link"></span>' : ''}<div class="stn ${TOPICS[p.t].g} ${i < D.done ? 'done' : i === D.done ? 'now' : ''}"><span class="c">${ICONS[p.a]}</span><small>${ACTS[p.a].de}</small></div>`).join('');
+  const s = streak();
+  app.innerHTML = `<div class="scr home">
+    <div class="top"><div class="hello">${mimiSVG()}<div class="bubble">${rnd(GREET)}<small class="ko">${s > 1 ? `${s}일 연속 복습 중!` : '오늘도 조금씩 해 볼까?'}</small></div></div>
+      <span class="sp"></span><span class="stars">${I.star}<b>${S.stars}</b></span><button class="gear" aria-label="Eltern">${I.gear}</button></div>
+    <section class="today chunky">
+      <div class="tx"><h2>Heute üben</h2><div class="sub ko">오늘의 복습 · 약한 부분 위주</div><div class="week">${wk}</div></div>
+      <div class="path">${path}</div>
+      <button class="go ${allDone ? 'done' : ''}">${allDone ? 'Geschafft!' : D.done ? 'Weiter!' : 'Los!'}</button>
+    </section>
+    <div class="subjects">
+      <section class="subj de"><h3><span class="badge">${SUBJ_ICON.de}</span>Deutsch <small class="ko">독일어</small></h3><div class="tiles">${ids('de').map(tile).join('')}</div></section>
+      <section class="subj ma"><h3><span class="badge">${SUBJ_ICON.ma}</span>Mathe <small class="ko">수학</small></h3><div class="tiles">${ids('ma').map(tile).join('')}</div></section>
+    </div>
+  </div>`;
+  app.querySelectorAll('.tile').forEach(b => b.onclick = () => go(runAct, b.dataset.a));
+  app.querySelector('.go').onclick = () => { if (allDone) { S.day = { date: today(), plan: makePlan(), done: 0 }; save(); } go(dailyStep); };
+  // Mimi를 누르면 깡충
+  app.querySelector('.hello .mimi').onclick = () => { SFX.ok(); say(rnd(['Hallo Davin!', 'Du schaffst das!', 'Lernen macht Spaß!', 'Piep piep!'])); };
+  // 부모 화면: 톱니를 꾹 누르기 (아이가 실수로 못 들어가게)
+  const gear = app.querySelector('.gear'); let ht = 0;
+  gear.addEventListener('pointerdown', () => { gear.classList.add('hold'); ht = setTimeout(() => go(parent), 700); });
+  const cancel = () => { gear.classList.remove('hold'); clearTimeout(ht); };
+  gear.addEventListener('pointerup', cancel); gear.addEventListener('pointerleave', cancel); gear.addEventListener('pointercancel', cancel);
+  cleanups.push(cancel);
+}
+
+/* ───────── 화면: 활동 ───────── */
+const gOf = A => TOPICS[A.topic].g;
+function frame(A, n, tag) {
+  app.innerHTML = `<div class="scr ${gOf(A)}"><header class="bar"><button class="back">${I.back}</button><div class="ttl"><b>${A.de}</b><small class="ko">${A.ko}</small></div>${tag ? `<span class="daytag">${tag}</span>` : ''}
+    <div class="prog"><div class="tr"><div class="fill"></div></div>${mimiSVG()}<span class="goal">${I.star}</span></div>
+    <span class="stars">${I.star}<b>${S.stars}</b></span><button class="spk">${I.spk}</button></header><main class="stage"></main></div>`;
+  app.querySelector('.back').onclick = () => go(home);
+  const spkBtn = app.querySelector('.spk'); let spkFn = null;
+  spkBtn.onclick = () => { if (spkFn) { hush(); spkFn(); } };
+  const fill = app.querySelector('.prog .fill'), ow = app.querySelector('.prog .mimi');
+  const setP = k => { const p = Math.max(0, Math.min(1, k / n)); fill.style.width = p * 100 + '%'; ow.style.left = `calc(${p * 100}% + ${(.5 - p) * 40}px)`; };
+  setP(0);
+  return { st: app.querySelector('.stage'), dot: (i, c) => { if (c !== 'cur') setP(i + 1); }, spk: f => { spkFn = f; } };
+}
+async function runAct(id, after, n, tag) {
+  const A = ACTS[id]; n = n || A.n;
+  const tok = NAV, F = frame(A, n, tag);
+  const ctx = { tok, spk: F.spk };
+  let good = 0;
+  for (let i = 0; i < n; i++) {
+    F.dot(i, 'cur'); F.st.classList.remove('think'); ctx.hinted = false;
+    const r = await A.round(F.st, ctx, i);
+    if (!alive(tok)) return;
+    F.dot(i, r ? 'ok' : 'meh'); if (r) good++;
+    await sleep(350);
+    if (!alive(tok)) return;
+  }
+  if (after) after(good, n); else result(A, good, n);
+}
+function result(A, good, n) {
+  const tok = NAV;
+  const stars = good === n ? 3 : good >= n * .6 ? 2 : 1;
+  app.innerHTML = `<div class="scr ${gOf(A)}"><main class="stage res">
+    ${mimiSVG()}
+    <div class="big">${starRow(stars, 3)}</div>
+    <h2>${stars === 3 ? 'Super gemacht!' : stars === 2 ? 'Gut gemacht!' : 'Weiter üben!'}</h2>
+    <p>${good} von ${n} beim ersten Mal richtig</p>
+    <div class="rowbtns"><button class="btn b-again">${I.undo} Nochmal</button><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
+  SFX.tada(); if (stars >= 2) confetti(stars === 3 ? 60 : 30);
+  later(tok, () => say(stars === 3 ? 'Super gemacht, Davin!' : stars === 2 ? 'Gut gemacht, Davin!' : 'Du übst toll. Weiter so!'), 300);
+  app.querySelector('.b-again').onclick = () => go(runAct, A.id);
+  app.querySelector('.b-home').onclick = () => go(home);
+}
+function dailyStep() {
+  const D = dayState();
+  if (D.done >= D.plan.length) return dailyDone();
+  const p = D.plan[D.done], tok = NAV, A = ACTS[p.a];
+  app.innerHTML = `<div class="scr ${gOf(A)}"><main class="stage res">
+    <p>Station ${D.done + 1} von ${D.plan.length}</p>
+    <div class="nextic pop">${ICONS[p.a]}</div><div class="next">${A.de}</div></main></div>`;
+  say(A.de);
+  later(tok, () => runAct(p.a, () => { D.done++; save(); go(dailyStep); }, p.n, `Heute ${D.done + 1}/${D.plan.length}`), 1600);
+}
+function dailyDone() {
+  const L = S.log[today()] || (S.log[today()] = { n: 0, ok: 0 });
+  const fresh = !L.day; L.day = 1; if (fresh) S.stars += 5; save();
+  const tok = NAV, s = streak();
+  app.innerHTML = `<div class="scr"><main class="stage res">
+    ${mimiSVG()}<div class="big">${I.star}${I.star}${I.star}</div><h2>Heute geschafft!</h2>
+    <p>${fresh ? '+5 Sterne · ' : ''}${s > 1 ? s + ' Tage hintereinander!' : 'Bis morgen!'}</p>
+    <div class="rowbtns"><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
+  SFX.tada(); confetti(80); later(tok, () => say('Toll, Davin! Heute geschafft!'), 300);
+  app.querySelector('.b-home').onclick = () => go(home);
+}
+
+/* ───────── 화면: 부모 (한국어) ───────── */
+const ITEM_KO = k => {
+  const [t, v] = k.split(':');
+  if (t === 'anl') return `첫소리 ${v.toUpperCase()}`;
+  if (t === 'reim') return `운율 ${(C.REIME[+v] || []).map(x => x[0]).join('–')}`;
+  if (t === 'lesen') return `읽기 ${v}`;
+  if (t === 'find') return `글자 찾기 ${v}`;
+  if (t === 'gk') return `대·소문자 ${v.toUpperCase()}${v}`;
+  if (t === 'w') return `쓰기 ${v}`;
+  if (t === 'sp') return `거울 글자 ${v}`;
+  if (t === 'form') return `도형 ${SHAPES[v] ? SHAPES[v].de : v}`;
+  if (t === 'fz') return `도형 세기 ${SHAPES[v] ? SHAPES[v].pl : v}`;
+  if (t === 'tl') return `줄 세기 (${v === 'klein' ? '~7' : v === 'mittel' ? '8~13' : '14~20'})`;
+  if (t === 'tm') return `줄 긋기 (${v})`;
+  if (k === 'tz') return '세어서 줄 긋기';
+  return k;
+};
+function parent() {
+  const ABC = 'abcdefghijklmnopqrstuvwxyzäöüß'.split('');
+  const next = ABC.filter(l => !S.learned.includes(l));
+  const miss = Object.entries(S.miss).sort((a, b) => b[1] - a[1]).slice(0, 18);
+  const voices = deVoices();
+  const last7 = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return S.log[ymd(d)]; }).filter(Boolean);
+  const n7 = last7.reduce((a, l) => a + l.n, 0), ok7 = last7.reduce((a, l) => a + l.ok, 0), d7 = last7.filter(l => l.day).length;
+  app.innerHTML = `<div class="scr parent">
+    <div class="top"><button class="back">${I.back}</button><h1>부모 설정</h1><span class="sp"></span></div>
+    <div class="cols2">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <section class="card"><h2>배운 글자 (학교 순서)</h2><p class="d">새 글자를 배우면 추가하세요. 첫소리·읽기·대소문자 문제는 배운 글자로만 나와요. 쓰기 연습은 글자 모양이 준비된 글자만 (지금: ${Object.keys(C.GLYPHS).filter(c => /[a-z]/.test(c)).join(' ')}) — 다른 글자는 Claude에게 추가해 달라고 하면 돼요.</p>
+        <div class="chips">${S.learned.map((l, i) => `<span class="chip on">${l.toUpperCase()}${l}</span>`).join('')}
+        <select class="addl"><option value="">+ 글자 추가</option>${next.map(l => `<option>${l}</option>`).join('')}</select>
+        ${S.learned.length > 1 ? `<button class="pbtn rml">마지막 빼기</button>` : ''}</div></section>
+      <section class="card"><h2>약한 글자·숫자</h2><p class="d">거꾸로 쓰거나 자주 틀리는 것. 쓰기·거울 문제에 훨씬 자주 나와요. 눌러서 빼기.</p>
+        <div class="chips">${S.weak.map(c => `<button class="chip w" data-w="${esc(c)}">${esc(c)}</button>`).join('')}
+        <input type="text" class="addw" maxlength="1" placeholder="+ 추가" style="width:90px"></div></section>
+      <section class="card"><h2>오늘의 복습에 넣을 부분</h2><p class="d">켜 둔 것 중에서 최근에 많이 틀린 것 위주로 매일 4가지를 골라요.</p>
+        ${Object.entries(TOPICS).map(([t, T]) => { const e = errRate(t), has = (S.stat[t] || []).length; return `<div class="tg"><div class="n"><b>${T.de}</b><small>${T.ko}${has ? ` · 최근 ${Math.round((1 - e) * 100)}% 한 번에 맞힘` : ''}</small></div>${has ? `<div class="meter ${e > .35 ? 'lo' : ''}"><i style="width:${Math.round((1 - e) * 100)}%"></i></div>` : ''}<button class="sw ${S.focus[t] ? 'on' : ''}" data-t="${t}"></button></div>`; }).join('')}
+        <div style="margin-top:10px"><button class="pbtn newplan">오늘 복습 다시 고르기</button></div></section>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <section class="card"><h2>최근 7일</h2><p class="d">${d7}일 오늘의 복습 완료 · 문제 ${n7}개 · 한 번에 맞힘 ${n7 ? Math.round(ok7 / n7 * 100) : 0}% · 별 ${S.stars}개</p>
+        <h2 style="font-size:15px;margin-top:6px">자주 틀린 것</h2><p class="d">맞히면 조금씩 줄어들어요.</p>
+        <div class="mis">${miss.length ? miss.map(([k, v]) => `<span>${esc(ITEM_KO(k))} · ${Math.ceil(v)}</span>`).join('') : '<span style="background:var(--soft)">아직 없음</span>'}</div></section>
+      <section class="card"><h2>소리</h2><p class="d">아이패드의 독일어 음성으로 읽어 줘요. (설정 › 손쉬운 사용 › 읽기 및 말하기 › 음성 › 독일어에서 향상된 음성을 받으면 더 자연스러워요)</p>
+        <div class="tg"><div class="n"><b>빠르기</b></div><input type="range" class="rate" min=".6" max="1.1" step=".05" value="${S.rate}"><button class="pbtn test">들어 보기</button></div>
+        <div class="tg"><div class="n"><b>목소리</b></div><select class="voice"><option value="">자동</option>${voices.map(v => `<option ${v.name === S.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></section>
+      <section class="card"><h2>기록 지우기</h2><p class="d">별·틀린 기록·연속 기록을 모두 지워요. 배운 글자와 설정은 남아요.</p><button class="pbtn dang reset">기록 지우기</button></section>
+    </div></div></div>`;
+  const q = s => app.querySelector(s), re = () => go(parent);
+  q('.back').onclick = () => go(home);
+  q('.addl').onchange = e => { if (e.target.value) { S.learned.push(e.target.value); S.day = null; save(); re(); } };
+  if (q('.rml')) q('.rml').onclick = () => { S.learned.pop(); S.day = null; save(); re(); };
+  app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { S.weak = S.weak.filter(c => c !== b.dataset.w); save(); re(); });
+  q('.addw').onchange = e => { const v = e.target.value.trim(); if (v && !S.weak.includes(v)) { S.weak.push(v); save(); } re(); };
+  app.querySelectorAll('.sw').forEach(b => b.onclick = () => { const t = b.dataset.t; S.focus[t] = S.focus[t] ? 0 : 1; S.day = null; save(); b.classList.toggle('on'); });
+  q('.newplan').onclick = () => { S.day = null; save(); dayState(); alert('오늘의 복습을 새로 골랐어요.'); };
+  q('.rate').oninput = e => { S.rate = +e.target.value; save(); };
+  q('.test').onclick = () => say('Hallo Davin! Womit fängt Maus an?');
+  q('.voice').onchange = e => { S.voice = e.target.value; save(); pickVoice(); say('Hallo Davin!'); };
+  q('.reset').onclick = () => { if (confirm('별과 기록을 모두 지울까요? 되돌릴 수 없어요.')) { Object.assign(S, { stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {} }); save(); re(); } };
+}
+
+go(home);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+</script>
+</body>
+</html>
