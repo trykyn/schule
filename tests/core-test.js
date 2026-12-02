@@ -55,9 +55,24 @@ for (const [want, wrote] of confuse) {
   const r = C.freeJudge(hand(C.GLYPHS[wrote].s, { j: 2 }), want);
   if (r.shape === 'ok') bad(`wrote ${wrote} for ${want} → ok (d=${r.d.toFixed(3)})`);
 }
+// 4b) b·d·p·q: 짝 글자(거울)를 쓰면 'mirror', 뒤집힌 글자는 ok 아님
+for (const [want, wrote] of [['b', 'd'], ['d', 'b'], ['p', 'q'], ['q', 'p']]) for (const f of [{ j: 2 }, { sk: .1, sx: 1.1, j: 4 }]) {
+  const r = C.freeJudge(hand(C.GLYPHS[wrote].s, f), want);
+  if (r.shape !== 'mirror') bad(`b/d/p/q: wrote ${wrote} for ${want} → ${r.shape}`);
+}
+for (const [want, wrote] of [['b', 'p'], ['d', 'q'], ['p', 'b'], ['q', 'd'], ['b', 'h'], ['P', 'R'], ['R', 'P'], ['D', 'O'], ['O', 'D'], ['B', 'P'], ['P', 'B'], ['B', 'D'], ['B', 'E']]) {
+  const r = C.freeJudge(hand(C.GLYPHS[wrote].s, { j: 2 }), want);
+  if (r.shape === 'ok') bad(`wrote ${wrote} for ${want} → ok (d=${r.d.toFixed(3)})`);
+}
+for (const ch of 'bdpqBDP') if (C.isSym(ch)) bad('should not be sym ' + ch);
+// 4c) 음절 낱말
+C.SILBEN.forEach(([w]) => { const n = C.sylOf(w).length; if (n < 1 || n > 4 || /--|^-|-$/.test(w)) bad('silben ' + w); });
+if (C.SILBEN.length < 40) bad('SILBEN too short ' + C.SILBEN.length);
 // 5) 줄 맞춤
 const pl = C.freeJudge(hand(C.GLYPHS.e.s, { dy: 14, j: 1 }), 'e').place;
 if (pl.base !== 'low') bad('placement low ' + JSON.stringify(pl));
+const pq = C.freeJudge(hand(C.GLYPHS.p.s, { j: 1 }), 'p').place;
+if (pq.base !== 'ok' || pq.size !== 'ok') bad('placement p ' + JSON.stringify(pq));
 const pb = C.freeJudge(hand(C.GLYPHS.e.s, { sy: 2, j: 1 }), 'e').place;
 if (pb.size !== 'big') bad('placement big ' + JSON.stringify(pb));
 // 6) Strichliste

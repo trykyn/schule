@@ -123,6 +123,16 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tile .ic svg { width: 42px; height: 42px; }
 .tile b { display: block; font-size: 19px; line-height: 1.1; font-weight: 600; }
 .tile small { display: block; color: var(--mute); font-size: 12.5px; margin-top: 3px; }
+.tile .cnt { margin-left: auto; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--c-soft); color: var(--c-d); font-weight: 700; font-size: 15px; display: grid; place-items: center; flex: none; }
+.topic { gap: 22px; overflow-y: auto; }
+.tmid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px; width: min(1000px, 100%); margin: 0 auto; }
+.tmid .hello { align-self: center; }
+.ttiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; padding: 4px 2px 12px; }
+.ttiles .tile { padding: 20px 18px; min-height: 120px; }
+.ttiles .tile .ic { width: 80px; height: 80px; border-radius: 24px; }
+.ttiles .tile .ic svg { width: 58px; height: 58px; }
+.ttiles .tile b { font-size: 24px; }
+.ttiles .tile small { font-size: 14px; }
 .tile .dot { margin-left: auto; width: 12px; height: 12px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 3px var(--sun-soft); flex: none; }
 
 /* ── 활동 화면 ── */
@@ -324,6 +334,19 @@ svg.gl { display: block; color: var(--ink); overflow: visible; }
 select, input[type=text] { font: inherit; font-size: 16px; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--line); background: #fff; }
 .mis { display: flex; flex-wrap: wrap; gap: 6px; }
 .mis span { font-size: 14px; padding: 5px 10px; border-radius: 999px; background: var(--no-soft); }
+.seg { display: inline-flex; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { font-family: inherit; font-size: 15px; padding: 8px 14px; background: var(--paper); border: 0; border-left: 2px solid var(--line); }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--sun); color: #4A3300; font-weight: 600; }
+.rep { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rep th { text-align: left; font-weight: 600; color: var(--mute); font-size: 12.5px; padding: 4px 6px; }
+.rep td { padding: 6px; border-top: 1px solid var(--soft); }
+.rep td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rep .up { color: var(--ok-d); } .rep .dn { color: var(--no-d); }
+.kpis { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.kpis div { flex: 1; min-width: 92px; background: var(--soft); border-radius: 12px; padding: 8px 10px; }
+.kpis b { display: block; font-size: 22px; } .kpis small { color: var(--mute); font-size: 12.5px; }
+.tip { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--sun-soft); font-size: 14px; line-height: 1.5; }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 900px) { .subjects { grid-template-columns: 1fr; } .path .stn small { display: none; } }
 @media (max-width: 820px) { .cols2 { grid-template-columns: 1fr; } .write { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .side { flex-direction: row; flex-wrap: wrap; } .fb { min-height: 0; } .today { flex-wrap: wrap; } .ttl small { display: none; } .ttl { min-width: 0; } }
@@ -349,7 +372,8 @@ const KEY = 'davin-uebt:v1';
 const DEF = {
   learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e'],   // 학교에서 배운 순서
   weak: ['e', 's', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
-  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1 },
+  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, zahlen: 0, rechnen: 0 },
+  pen: false, blocks: 4,
   stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {}, rate: .9, voice: '',
 };
 function load() {
@@ -362,6 +386,8 @@ function load() {
 }
 let S = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+// 애플펜슬 모드: 펜만 그리기 (손바닥·손가락은 무시)
+const penOK = e => !S.pen || e.pointerType === 'pen';
 
 /* ───────── 소리 ───────── */
 const synth = window.speechSynthesis;
@@ -493,6 +519,7 @@ function rec(topic, item, first) {
   }
   const L = S.log[today()] || (S.log[today()] = { n: 0, ok: 0 });
   L.n++; if (first) { L.ok++; S.stars++; }
+  const T = (L.t || (L.t = {}))[topic] || (L.t[topic] = [0, 0]); T[0]++; if (first) T[1]++;
   save(); if (first) starFly(); else updStars();
 }
 function bonusStar() { S.stars++; save(); setTimeout(() => starFly(), 300); }
@@ -596,12 +623,21 @@ const TOPICS = {
   anlaut: { de: 'Anlaute', ko: '첫소리', g: 'de', acts: [['anlaut', 5]] },
   reim: { de: 'Reimwörter', ko: '운이 맞는 낱말', g: 'de', acts: [['reim', 5]] },
   buchst: { de: 'Buchstaben', ko: '글자 알기·읽기', g: 'de', acts: [['lesen', 3], ['finden', 3], ['gross', 4]] },
-  schreiben: { de: 'Schön schreiben', ko: '글씨 예쁘게', g: 'de', acts: [['schreiben', 2]] },
-  spiegel: { de: 'Spiegel-Buchstaben', ko: '거꾸로 쓰는 글자 (e, s…)', g: 'de', acts: [['spiegel', 5]] },
+  schreiben: { de: 'Schön schreiben', ko: '글씨 예쁘게', g: 'de', acts: [['schreiben', 2], ['zeile', 1]] },
+  silben: { de: 'Silben & Wörter', ko: '음절·받아쓰기', g: 'de', acts: [['silben', 4], ['silbenlesen', 3], ['diktat', 3]] },
+  spiegel: { de: 'Spiegel-Buchstaben', ko: '거꾸로 쓰는 글자 (e, s…)', g: 'de', acts: [['spiegel', 5], ['bdpq', 5]] },
   ziffern: { de: 'Ziffern', ko: '숫자 쓰기·거꾸로 숫자', g: 'ma', acts: [['ziffern', 2], ['zspiegel', 5]] },
-  formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3]] },
+  formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3], ['muster', 5], ['geobrett', 3]] },
   strich: { de: 'Strichliste', ko: '줄 긋기로 세기', g: 'ma', acts: [['strichlesen', 4], ['formbild', 1], ['strichmalen', 2], ['strichzaehlen', 1]] },
+  zahlen: { de: 'Zahlen bis 20', ko: '수 알기 (20까지)', g: 'ma', acts: [['mengen', 5], ['nachbar', 5], ['vergleich', 5]] },
+  rechnen: { de: 'Rechnen bis 10', ko: '가르기·덧셈·뺄셈 (10까지)', g: 'ma', acts: [['zahlenhaus', 4], ['plusminus', 6]] },
 };
+// 다른 파일(deutsch2.js·mathe2.js·room.js)에서 만든 활동만 쓰기
+// 아직 안 배운 글자 놀이는 숨기기
+const ACT_IF = { bdpq: () => ['b', 'd', 'p', 'q'].some(l => S.learned.includes(l)) };
+const actsOf = t => TOPICS[t].acts.filter(a => ACTS[a[0]] && (!ACT_IF[a[0]] || ACT_IF[a[0]]()));
+// 부모 화면의 '자주 틀린 것' 이름 (다른 파일에서 추가: ITEM_KO_X.key = v => '...')
+const ITEM_KO_X = {};
 const ACTS = {};
 const act = (id, topic, de, ko, n, round) => ACTS[id] = { id, topic, de, ko, n, round };
 
@@ -783,7 +819,7 @@ function makePad(host, o) {
     } else if (ghost > 0) {
       ctx.globalAlpha = ghost; strokes.forEach(s => { path(s); ctx.lineWidth = SW; ctx.strokeStyle = '#B8AE9C'; ctx.stroke(); }); ctx.globalAlpha = 1;
     }
-    const inkW = o.mode === 'trace' ? 3 : 4;
+    const inkW = (o.mode === 'trace' ? 3 : 4) * (S.pen ? .7 : 1);
     for (const s of inks) { path(s); ctx.lineWidth = inkW; ctx.strokeStyle = o.mode === 'trace' ? 'rgba(38,35,31,.0)' : '#26231F'; ctx.stroke(); }
     if (ink && ink.length) { path(ink); ctx.lineWidth = inkW; ctx.strokeStyle = o.mode === 'trace' ? '#3E6CB0' : '#26231F'; ctx.stroke(); }
     if (bad && bad.length > 1) { path(bad); ctx.lineWidth = inkW; ctx.strokeStyle = 'rgba(196,85,60,.75)'; ctx.stroke(); }
@@ -824,7 +860,7 @@ function makePad(host, o) {
   }
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * 100]; };
   cv.addEventListener('pointerdown', e => {
-    if (finished || pid !== null || o.locked) return; e.preventDefault();
+    if (finished || pid !== null || o.locked || !penOK(e)) return; e.preventDefault();
     if (demo) { demo = null; cancelAnimationFrame(raf); }
     pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (er) {}
     ink = [pt(e)]; draw();
@@ -1041,7 +1077,7 @@ function tallyPad(host, o = {}) {
     o.onErr && o.onErr(); say(msg);
   }
   const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  cv.addEventListener('pointerdown', e => { if (pid !== null || o.locked) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (er) {} ink = [pt(e)]; });
+  cv.addEventListener('pointerdown', e => { if (pid !== null || o.locked || !penOK(e)) return; e.preventDefault(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (er) {} ink = [pt(e)]; });
   cv.addEventListener('pointermove', e => { if (e.pointerId !== pid || !ink) return; ink.push(pt(e)); drawInk(); });
   cv.addEventListener('pointerup', e => {
     if (e.pointerId !== pid) return; pid = null;
@@ -1245,9 +1281,10 @@ act('formbild', 'formen', 'Formen-Bild', '도형 색칠하고 줄 긋기로 세�
 const errRate = t => { const s = (S.stat[t] || []).slice(-20); return s.length ? 1 - s.reduce((a, b) => a + b, 0) / s.length : .3; };
 const daysAgo = d => d ? Math.round((new Date(today()) - new Date(d)) / 864e5) : 99;
 function makePlan() {
-  let pool = Object.keys(TOPICS).filter(t => S.focus[t]);
-  if (!pool.length) pool = Object.keys(TOPICS);
-  const want = Math.min(4, pool.length), plan = [];
+  const all = Object.keys(TOPICS).filter(t => actsOf(t).length);
+  let pool = all.filter(t => S.focus[t]);
+  if (!pool.length) pool = all;
+  const want = Math.min(S.blocks || 4, pool.length), plan = [];
   let lastG = null;
   while (plan.length < want) {
     const left = pool.filter(t => !plan.some(p => p.t === t));
@@ -1256,7 +1293,7 @@ function makePlan() {
     const ws = cand.map(t => 1 + 3 * errRate(t) + Math.min(3, daysAgo(S.seen[t])) * .5);
     let r = Math.random() * ws.reduce((a, b) => a + b, 0), t = cand[cand.length - 1];
     for (let i = 0; i < cand.length; i++) { r -= ws[i]; if (r <= 0) { t = cand[i]; break; } }
-    const acts = TOPICS[t].acts, k = (S.rot[t] || 0) % acts.length;
+    const acts = actsOf(t), k = (S.rot[t] || 0) % acts.length;
     S.rot[t] = (S.rot[t] || 0) + 1;
     plan.push({ t, a: acts[k][0], n: acts[k][1] });
     lastG = TOPICS[t].g;
@@ -1264,7 +1301,7 @@ function makePlan() {
   return plan;
 }
 function dayState() {
-  if (!S.day || S.day.date !== today()) { S.day = { date: today(), plan: makePlan(), done: 0 }; save(); }
+  if (!S.day || S.day.date !== today() || S.day.plan.some(p => !ACTS[p.a])) { S.day = { date: today(), plan: makePlan(), done: 0 }; save(); }
   return S.day;
 }
 function streak() {
@@ -1299,6 +1336,7 @@ function mimiSVG(cls = '') {
     <ellipse cx="60" cy="66" rx="5.5" ry="4.2" fill="#F48C9A" stroke="${K}" stroke-width="2"/>
     <path d="M54.5 73q2.75 3.5 5.5 0q2.75 3.5 5.5 0" fill="none" stroke="${K}" stroke-width="2" stroke-linecap="round"/>
     <g><path d="M60 86L46 79V93Z M60 86L74 79V93Z" fill="#FFC531" stroke="${K}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="60" cy="86" r="4" fill="#E3A20B" stroke="${K}" stroke-width="2"/></g>
+  ${typeof mimiAccessories === 'function' ? mimiAccessories() : ''}
   </g></svg>`;
 }
 let moodT = 0;
@@ -1356,13 +1394,13 @@ function home() {
   const D = dayState(), allDone = D.done >= D.plan.length;
   const d0 = new Date(); d0.setDate(d0.getDate() - (d0.getDay() + 6) % 7);
   const wk = Array.from({ length: 7 }, (_, i) => { const d = new Date(d0); d.setDate(d0.getDate() + i); return `<i>${(S.log[ymd(d)] || {}).day ? I.star : I.star0}${'MDMDFSS'[i]}</i>`; }).join('');
-  const tile = id => { const A = ACTS[id]; return `<button class="tile chunky" data-a="${id}"><span class="ic">${ICONS[id] || ''}</span><span><b>${A.de}</b><small class="ko">${A.ko}</small></span>${S.focus[A.topic] && errRate(A.topic) > .3 && (S.stat[A.topic] || []).length > 3 ? '<span class="dot"></span>' : ''}</button>`; };
-  const ids = g => Object.keys(ACTS).filter(id => TOPICS[ACTS[id].topic].g === g);
+  const tile = t => { const T = TOPICS[t], as = actsOf(t), weakT = S.focus[t] && errRate(t) > .3 && (S.stat[t] || []).length > 3; return `<button class="tile chunky" data-t="${t}"><span class="ic">${ICONS[as[0][0]] || ''}</span><span><b>${T.de}</b><small class="ko">${T.ko}</small></span>${weakT ? '<span class="dot"></span>' : as.length > 1 ? `<span class="cnt">${as.length}</span>` : ''}</button>`; };
+  const ids = g => Object.keys(TOPICS).filter(t => TOPICS[t].g === g && actsOf(t).length);
   const path = D.plan.map((p, i) => `${i ? '<span class="link"></span>' : ''}<div class="stn ${TOPICS[p.t].g} ${i < D.done ? 'done' : i === D.done ? 'now' : ''}"><span class="c">${ICONS[p.a]}</span><small>${ACTS[p.a].de}</small></div>`).join('');
   const s = streak();
   app.innerHTML = `<div class="scr home">
     <div class="top"><div class="hello">${mimiSVG()}<div class="bubble">${rnd(GREET)}<small class="ko">${s > 1 ? `${s}일 연속 복습 중!` : '오늘도 조금씩 해 볼까?'}</small></div></div>
-      <span class="sp"></span><span class="stars">${I.star}<b>${S.stars}</b></span><button class="gear" aria-label="Eltern">${I.gear}</button></div>
+      <span class="sp"></span>${typeof roomButton === 'function' ? roomButton() : ''}<span class="stars">${I.star}<b>${S.stars}</b></span><button class="gear" aria-label="Eltern">${I.gear}</button></div>
     <section class="today chunky">
       <div class="tx"><h2>Heute üben</h2><div class="sub ko">오늘의 복습 · 약한 부분 위주</div><div class="week">${wk}</div></div>
       <div class="path">${path}</div>
@@ -1373,7 +1411,8 @@ function home() {
       <section class="subj ma"><h3><span class="badge">${SUBJ_ICON.ma}</span>Mathe <small class="ko">수학</small></h3><div class="tiles">${ids('ma').map(tile).join('')}</div></section>
     </div>
   </div>`;
-  app.querySelectorAll('.tile').forEach(b => b.onclick = () => go(runAct, b.dataset.a));
+  app.querySelectorAll('.tile').forEach(b => b.onclick = () => { const as = actsOf(b.dataset.t); if (as.length === 1) go(runAct, as[0][0]); else go(topicScr, b.dataset.t); });
+  const rb = app.querySelector('.roombtn'); if (rb && typeof mimiRoom === 'function') rb.onclick = () => go(mimiRoom);
   app.querySelector('.go').onclick = () => { if (allDone) { S.day = { date: today(), plan: makePlan(), done: 0 }; save(); } go(dailyStep); };
   // Mimi를 누르면 깡충
   app.querySelector('.hello .mimi').onclick = () => { SFX.ok(); say(rnd(['Hallo Davin!', 'Du schaffst das!', 'Lernen macht Spaß!', 'Piep piep!'])); };
@@ -1385,13 +1424,24 @@ function home() {
   cleanups.push(cancel);
 }
 
+/* ───────── 화면: 한 부분의 놀이 고르기 ───────── */
+function topicScr(t) {
+  const T = TOPICS[t], ids = [...new Set(actsOf(t).map(a => a[0]))];
+  app.innerHTML = `<div class="scr ${T.g} topic"><header class="bar"><button class="back">${I.back}</button><div class="ttl"><b>${T.de}</b><small class="ko">${T.ko}</small></div><span class="sp" style="flex:1"></span><span class="stars">${I.star}<b>${S.stars}</b></span></header>
+    <div class="tmid"><div class="hello">${mimiSVG()}<div class="bubble">Was möchtest du spielen?<small class="ko">하고 싶은 놀이를 골라 봐</small></div></div><div class="ttiles">${ids.map(id => { const A = ACTS[id]; return `<button class="tile chunky" data-a="${id}"><span class="ic">${ICONS[id] || ''}</span><span><b>${A.de}</b><small class="ko">${A.ko}</small></span></button>`; }).join('')}</div></div></div>`;
+  app.querySelector('.back').onclick = () => go(home);
+  app.querySelector('.hello .mimi').onclick = () => { SFX.ok(); say('Was möchtest du spielen?'); };
+  app.querySelectorAll('.tile').forEach(b => b.onclick = () => go(runAct, b.dataset.a, null, null, null, t));
+  say(T.de);
+}
+
 /* ───────── 화면: 활동 ───────── */
 const gOf = A => TOPICS[A.topic].g;
-function frame(A, n, tag) {
+function frame(A, n, tag, from) {
   app.innerHTML = `<div class="scr ${gOf(A)}"><header class="bar"><button class="back">${I.back}</button><div class="ttl"><b>${A.de}</b><small class="ko">${A.ko}</small></div>${tag ? `<span class="daytag">${tag}</span>` : ''}
     <div class="prog"><div class="tr"><div class="fill"></div></div>${mimiSVG()}<span class="goal">${I.star}</span></div>
     <span class="stars">${I.star}<b>${S.stars}</b></span><button class="spk">${I.spk}</button></header><main class="stage"></main></div>`;
-  app.querySelector('.back').onclick = () => go(home);
+  app.querySelector('.back').onclick = () => from ? go(topicScr, from) : go(home);
   const spkBtn = app.querySelector('.spk'); let spkFn = null;
   spkBtn.onclick = () => { if (spkFn) { hush(); spkFn(); } };
   const fill = app.querySelector('.prog .fill'), ow = app.querySelector('.prog .mimi');
@@ -1399,11 +1449,13 @@ function frame(A, n, tag) {
   setP(0);
   return { st: app.querySelector('.stage'), dot: (i, c) => { if (c !== 'cur') setP(i + 1); }, spk: f => { spkFn = f; } };
 }
-async function runAct(id, after, n, tag) {
+async function runAct(id, after, n, tag, _, from) {
   const A = ACTS[id]; n = n || A.n;
-  const tok = NAV, F = frame(A, n, tag);
+  const tok = NAV, F = frame(A, n, tag, from);
   const ctx = { tok, spk: F.spk };
-  let good = 0;
+  let good = 0, t0 = Date.now();
+  const addTime = () => { const L = S.log[today()] || (S.log[today()] = { n: 0, ok: 0 }); L.sec = (L.sec || 0) + Math.min(600, Math.round((Date.now() - t0) / 1000)); t0 = Date.now(); save(); };
+  cleanups.push(addTime);
   for (let i = 0; i < n; i++) {
     F.dot(i, 'cur'); F.st.classList.remove('think'); ctx.hinted = false;
     const r = await A.round(F.st, ctx, i);
@@ -1412,21 +1464,25 @@ async function runAct(id, after, n, tag) {
     await sleep(350);
     if (!alive(tok)) return;
   }
-  if (after) after(good, n); else result(A, good, n);
+  addTime(); cleanups.splice(cleanups.indexOf(addTime), 1);
+  if (after) after(good, n); else result(A, good, n, from);
 }
-function result(A, good, n) {
-  const tok = NAV;
+// 치즈: 활동 하나 60% 이상 +1, 다 맞으면 +2 (Mimi 방에서 씀)
+const earn = (good, n) => typeof addCheese === 'function' ? addCheese(good === n ? 2 : good >= n * .6 ? 1 : 0) : 0;
+function result(A, good, n, from) {
+  const tok = NAV, ch = earn(good, n);
   const stars = good === n ? 3 : good >= n * .6 ? 2 : 1;
   app.innerHTML = `<div class="scr ${gOf(A)}"><main class="stage res">
     ${mimiSVG()}
     <div class="big">${starRow(stars, 3)}</div>
     <h2>${stars === 3 ? 'Super gemacht!' : stars === 2 ? 'Gut gemacht!' : 'Weiter üben!'}</h2>
     <p>${good} von ${n} beim ersten Mal richtig</p>
+    ${ch && typeof cheeseHTML === 'function' ? cheeseHTML(ch) : ''}
     <div class="rowbtns"><button class="btn b-again">${I.undo} Nochmal</button><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
   SFX.tada(); if (stars >= 2) confetti(stars === 3 ? 60 : 30);
   later(tok, () => say(stars === 3 ? 'Super gemacht, Davin!' : stars === 2 ? 'Gut gemacht, Davin!' : 'Du übst toll. Weiter so!'), 300);
-  app.querySelector('.b-again').onclick = () => go(runAct, A.id);
-  app.querySelector('.b-home').onclick = () => go(home);
+  app.querySelector('.b-again').onclick = () => go(runAct, A.id, null, null, null, from);
+  app.querySelector('.b-home').onclick = () => from ? go(topicScr, from) : go(home);
 }
 function dailyStep() {
   const D = dayState();
@@ -1436,15 +1492,16 @@ function dailyStep() {
     <p>Station ${D.done + 1} von ${D.plan.length}</p>
     <div class="nextic pop">${ICONS[p.a]}</div><div class="next">${A.de}</div></main></div>`;
   say(A.de);
-  later(tok, () => runAct(p.a, () => { D.done++; save(); go(dailyStep); }, p.n, `Heute ${D.done + 1}/${D.plan.length}`), 1600);
+  later(tok, () => runAct(p.a, (good, n) => { D.done++; earn(good, n); save(); go(dailyStep); }, p.n, `Heute ${D.done + 1}/${D.plan.length}`), 1600);
 }
 function dailyDone() {
   const L = S.log[today()] || (S.log[today()] = { n: 0, ok: 0 });
-  const fresh = !L.day; L.day = 1; if (fresh) S.stars += 5; save();
+  const fresh = !L.day; L.day = 1; if (fresh) { S.stars += 5; if (typeof addCheese === 'function') addCheese(3); } save();
   const tok = NAV, s = streak();
   app.innerHTML = `<div class="scr"><main class="stage res">
     ${mimiSVG()}<div class="big">${I.star}${I.star}${I.star}</div><h2>Heute geschafft!</h2>
     <p>${fresh ? '+5 Sterne · ' : ''}${s > 1 ? s + ' Tage hintereinander!' : 'Bis morgen!'}</p>
+    ${fresh && typeof cheeseHTML === 'function' ? cheeseHTML(3) : ''}
     <div class="rowbtns"><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
   SFX.tada(); confetti(80); later(tok, () => say('Toll, Davin! Heute geschafft!'), 300);
   app.querySelector('.b-home').onclick = () => go(home);
@@ -1453,6 +1510,7 @@ function dailyDone() {
 /* ───────── 화면: 부모 (한국어) ───────── */
 const ITEM_KO = k => {
   const [t, v] = k.split(':');
+  if (ITEM_KO_X[t]) return ITEM_KO_X[t](v);
   if (t === 'anl') return `첫소리 ${v.toUpperCase()}`;
   if (t === 'reim') return `운율 ${(C.REIME[+v] || []).map(x => x[0]).join('–')}`;
   if (t === 'lesen') return `읽기 ${v}`;
@@ -1465,8 +1523,52 @@ const ITEM_KO = k => {
   if (t === 'tl') return `줄 세기 (${v === 'klein' ? '~7' : v === 'mittel' ? '8~13' : '14~20'})`;
   if (t === 'tm') return `줄 긋기 (${v})`;
   if (k === 'tz') return '세어서 줄 긋기';
+  if (t === 'bild') return v === 'farbe' ? '도형 그림 색칠' : v === 'zaehlen' ? '도형 그림 줄 긋기' : `도형 그림 ${v}`;
   return k;
 };
+/* 주간 리포트: 지난 7일 vs 그 전 7일 */
+function weekReport() {
+  const days = k => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i - k); return S.log[ymd(d)]; }).filter(Boolean);
+  const sum = (L, f) => L.reduce((a, l) => a + (f(l) || 0), 0);
+  const A = days(0), B = days(7);
+  const by = L => { const o = {}; L.forEach(l => Object.entries(l.t || {}).forEach(([t, [n, ok]]) => { const x = o[t] || (o[t] = [0, 0]); x[0] += n; x[1] += ok; })); return o; };
+  const ta = by(A), tb = by(B);
+  const rows = Object.keys(TOPICS).filter(t => ta[t] || tb[t]).map(t => {
+    const [n, ok] = ta[t] || [0, 0], [n2, ok2] = tb[t] || [0, 0];
+    return { t, n, p: n ? ok / n : null, p2: n2 >= 3 ? ok2 / n2 : null };
+  }).sort((a, b) => (a.p == null) - (b.p == null) || (a.p || 0) - (b.p || 0));
+  return { days: A.filter(l => l.n).length, daily: A.filter(l => l.day).length, n: sum(A, l => l.n), ok: sum(A, l => l.ok), min: Math.round(sum(A, l => l.sec) / 60), rows };
+}
+function reportHTML() {
+  const W = weekReport(), pc = p => p == null ? '–' : Math.round(p * 100) + '%';
+  const weak = W.rows.filter(r => r.n >= 4 && r.p < .7), good = W.rows.filter(r => r.n >= 4 && r.p >= .9);
+  const tip = !W.n ? '이번 주 기록이 아직 없어요.' : [
+    weak.length ? `더 연습이 필요해요: <b>${weak.map(r => TOPICS[r.t].de).join(', ')}</b> (한 번에 맞힌 비율 70% 미만).` : '',
+    good.length ? `잘하고 있어요: ${good.map(r => TOPICS[r.t].de).join(', ')}.` : '',
+    W.rows.filter(r => r.p != null && r.p2 != null && r.p - r.p2 >= .15).map(r => `${TOPICS[r.t].de}는 지난주보다 ${Math.round((r.p - r.p2) * 100)}%p 좋아졌어요.`).join(' '),
+  ].filter(Boolean).join(' ') || '골고루 잘하고 있어요.';
+  return `<div class="kpis"><div><b>${W.days}일</b><small>연습한 날</small></div><div><b>${W.daily}일</b><small>오늘의 복습 완료</small></div><div><b>${W.min}분</b><small>연습 시간</small></div><div><b>${W.n ? Math.round(W.ok / W.n * 100) : 0}%</b><small>문제 ${W.n}개 중 한 번에</small></div></div>
+    ${W.rows.length ? `<table class="rep"><tr><th>부분</th><th style="text-align:right">문제</th><th style="text-align:right">한 번에</th><th style="text-align:right">지난주</th></tr>${W.rows.map(r => `<tr><td>${TOPICS[r.t].de} <small style="color:var(--mute)">${TOPICS[r.t].ko}</small></td><td class="n">${r.n}</td><td class="n ${r.p != null && r.p2 != null ? (r.p > r.p2 + .05 ? 'up' : r.p < r.p2 - .05 ? 'dn' : '') : ''}">${pc(r.p)}</td><td class="n">${pc(r.p2)}</td></tr>`).join('')}</table>` : ''}
+    <p class="tip">${tip}</p>`;
+}
+// 기록 백업: 파일로 저장 / 불러오기
+async function exportBackup() {
+  const name = `davin-uebt-${today()}.json`, data = JSON.stringify({ app: 'davin-uebt', v: 1, at: new Date().toISOString(), S }, null, 1);
+  const file = new File([data], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function importBackup(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    let o; try { o = JSON.parse(r.result); } catch (e) { return alert('백업 파일을 읽을 수 없어요.'); }
+    const d = o && o.app === 'davin-uebt' ? o.S : null;
+    if (!d || !Array.isArray(d.learned) || typeof d.stars !== 'number') return alert('Davin übt 백업 파일이 아니에요.');
+    if (!confirm(`${(o.at || '').slice(0, 10)} 백업으로 바꿀까요? 지금 이 아이패드의 기록은 덮어써져요.`)) return;
+    localStorage.setItem(KEY, JSON.stringify(d)); location.reload();
+  };
+  r.readAsText(file);
+}
 function parent() {
   const ABC = 'abcdefghijklmnopqrstuvwxyzäöüß'.split('');
   const next = ABC.filter(l => !S.learned.includes(l));
@@ -1485,17 +1587,22 @@ function parent() {
       <section class="card"><h2>약한 글자·숫자</h2><p class="d">거꾸로 쓰거나 자주 틀리는 것. 쓰기·거울 문제에 훨씬 자주 나와요. 눌러서 빼기.</p>
         <div class="chips">${S.weak.map(c => `<button class="chip w" data-w="${esc(c)}">${esc(c)}</button>`).join('')}
         <input type="text" class="addw" maxlength="1" placeholder="+ 추가" style="width:90px"></div></section>
-      <section class="card"><h2>오늘의 복습에 넣을 부분</h2><p class="d">켜 둔 것 중에서 최근에 많이 틀린 것 위주로 매일 4가지를 골라요.</p>
-        ${Object.entries(TOPICS).map(([t, T]) => { const e = errRate(t), has = (S.stat[t] || []).length; return `<div class="tg"><div class="n"><b>${T.de}</b><small>${T.ko}${has ? ` · 최근 ${Math.round((1 - e) * 100)}% 한 번에 맞힘` : ''}</small></div>${has ? `<div class="meter ${e > .35 ? 'lo' : ''}"><i style="width:${Math.round((1 - e) * 100)}%"></i></div>` : ''}<button class="sw ${S.focus[t] ? 'on' : ''}" data-t="${t}"></button></div>`; }).join('')}
+      <section class="card"><h2>오늘의 복습에 넣을 부분</h2><p class="d">켜 둔 것 중에서 최근에 많이 틀린 것 위주로 매일 골라요.</p>
+        <div class="tg" style="border-top:0"><div class="n"><b>하루 분량</b><small>오늘의 복습 묶음 수</small></div><div class="seg blocks">${[3, 4, 5].map(k => `<button data-k="${k}" class="${(S.blocks || 4) === k ? 'on' : ''}">${k}개</button>`).join('')}</div></div>
+        ${Object.entries(TOPICS).filter(([t]) => actsOf(t).length).map(([t, T]) => { const e = errRate(t), has = (S.stat[t] || []).length; return `<div class="tg"><div class="n"><b>${T.de}</b><small>${T.ko}${has ? ` · 최근 ${Math.round((1 - e) * 100)}% 한 번에 맞힘` : ''}</small></div>${has ? `<div class="meter ${e > .35 ? 'lo' : ''}"><i style="width:${Math.round((1 - e) * 100)}%"></i></div>` : ''}<button class="sw ${S.focus[t] ? 'on' : ''}" data-t="${t}"></button></div>`; }).join('')}
         <div style="margin-top:10px"><button class="pbtn newplan">오늘 복습 다시 고르기</button></div></section>
     </div>
     <div style="display:flex;flex-direction:column;gap:16px">
-      <section class="card"><h2>최근 7일</h2><p class="d">${d7}일 오늘의 복습 완료 · 문제 ${n7}개 · 한 번에 맞힘 ${n7 ? Math.round(ok7 / n7 * 100) : 0}% · 별 ${S.stars}개</p>
-        <h2 style="font-size:15px;margin-top:6px">자주 틀린 것</h2><p class="d">맞히면 조금씩 줄어들어요.</p>
+      <section class="card"><h2>이번 주 리포트</h2><p class="d">지난 7일 · 오른쪽은 그 전 7일</p>${reportHTML()}
+        <h2 style="font-size:15px;margin-top:14px">자주 틀린 것</h2><p class="d">맞히면 조금씩 줄어들어요. 별 ${S.stars}개${S.room ? ` · 치즈 ${S.room.cheese}개` : ''}</p>
         <div class="mis">${miss.length ? miss.map(([k, v]) => `<span>${esc(ITEM_KO(k))} · ${Math.ceil(v)}</span>`).join('') : '<span style="background:var(--soft)">아직 없음</span>'}</div></section>
       <section class="card"><h2>소리</h2><p class="d">아이패드의 독일어 음성으로 읽어 줘요. (설정 › 손쉬운 사용 › 읽기 및 말하기 › 음성 › 독일어에서 향상된 음성을 받으면 더 자연스러워요)</p>
         <div class="tg"><div class="n"><b>빠르기</b></div><input type="range" class="rate" min=".6" max="1.1" step=".05" value="${S.rate}"><button class="pbtn test">들어 보기</button></div>
         <div class="tg"><div class="n"><b>목소리</b></div><select class="voice"><option value="">자동</option>${voices.map(v => `<option ${v.name === S.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></section>
+      <section class="card"><h2>쓰기</h2>
+        <div class="tg" style="border-top:0"><div class="n"><b>애플펜슬 모드</b><small>펜으로만 쓰고 손바닥·손가락은 무시해요. 선이 조금 가늘어져요.</small></div><button class="sw pen ${S.pen ? 'on' : ''}"></button></div></section>
+      <section class="card"><h2>기록 백업</h2><p class="d">배운 글자·설정·별·치즈·Mimi 방까지 모두 파일 하나로 저장해요. 새 아이패드로 옮기거나 앱을 지우기 전에 쓰세요.</p>
+        <div class="chips"><button class="pbtn exp">백업 파일 저장</button><label class="pbtn" style="cursor:pointer">백업 불러오기<input type="file" class="imp" accept="application/json,.json" hidden></label></div></section>
       <section class="card"><h2>기록 지우기</h2><p class="d">별·틀린 기록·연속 기록을 모두 지워요. 배운 글자와 설정은 남아요.</p><button class="pbtn dang reset">기록 지우기</button></section>
     </div></div></div>`;
   const q = s => app.querySelector(s), re = () => go(parent);
@@ -1504,7 +1611,11 @@ function parent() {
   if (q('.rml')) q('.rml').onclick = () => { S.learned.pop(); S.day = null; save(); re(); };
   app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { S.weak = S.weak.filter(c => c !== b.dataset.w); save(); re(); });
   q('.addw').onchange = e => { const v = e.target.value.trim(); if (v && !S.weak.includes(v)) { S.weak.push(v); save(); } re(); };
-  app.querySelectorAll('.sw').forEach(b => b.onclick = () => { const t = b.dataset.t; S.focus[t] = S.focus[t] ? 0 : 1; S.day = null; save(); b.classList.toggle('on'); });
+  app.querySelectorAll('.sw[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; S.focus[t] = S.focus[t] ? 0 : 1; S.day = null; save(); b.classList.toggle('on'); });
+  app.querySelectorAll('.blocks button').forEach(b => b.onclick = () => { S.blocks = +b.dataset.k; S.day = null; save(); app.querySelectorAll('.blocks button').forEach(x => x.classList.toggle('on', x === b)); });
+  q('.sw.pen').onclick = e => { S.pen = !S.pen; save(); e.currentTarget.classList.toggle('on', S.pen); };
+  q('.exp').onclick = () => exportBackup();
+  q('.imp').onchange = e => { const f0 = e.target.files[0]; if (f0) importBackup(f0); e.target.value = ''; };
   q('.newplan').onclick = () => { S.day = null; save(); dayState(); alert('오늘의 복습을 새로 골랐어요.'); };
   q('.rate').oninput = e => { S.rate = +e.target.value; save(); };
   q('.test').onclick = () => say('Hallo Davin! Womit fängt Maus an?');
@@ -1512,8 +1623,11 @@ function parent() {
   q('.reset').onclick = () => { if (confirm('별과 기록을 모두 지울까요? 되돌릴 수 없어요.')) { Object.assign(S, { stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {} }); save(); re(); } };
 }
 
-go(home);
+window.addEventListener('DOMContentLoaded', () => go(home));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 </script>
+<script src="deutsch2.js"></script>
+<script src="mathe2.js"></script>
+<script src="room.js"></script>
 </body>
 </html>

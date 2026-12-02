@@ -1,0 +1,456 @@
+/* Mathe 2 ─ Zahlen bis 20 (Blitzblick · Nachbarzahlen · Vergleichen) · Rechnen bis 10 (Zahlenhaus · Plus/Minus) · Formen (Muster · Geobrett)
+   index.html의 전역(act, ask, rec, pickW, say …)을 씀. index.html 다음에 읽힘. */
+(() => {
+  /* ───────── 순수 도우미 (node 테스트에서도 씀) ───────── */
+  // Geobrett: 핀(정수 좌표)으로 만든 다각형이 무슨 모양인지
+  function geoSimplify(pts) {
+    let p = pts.map(q => [q[0], q[1]]);
+    // 같은 핀 연속 제거 (처음=끝 포함)
+    p = p.filter((q, i) => { const r = p[(i + p.length - 1) % p.length]; return p.length < 2 || q[0] !== r[0] || q[1] !== r[1]; });
+    // 한 직선 위의 가운데 핀 제거 (변 가운데 핀을 눌러도 됨)
+    let changed = true;
+    while (changed && p.length >= 3) {
+      changed = false;
+      for (let i = 0; i < p.length; i++) {
+        const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length];
+        if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) === 0) { p.splice(i, 1); changed = true; break; }
+      }
+    }
+    return p;
+  }
+  function geoArea2(p) { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s); }
+  function geoClassify(pts) {
+    const p = geoSimplify(pts);
+    if (p.length < 3 || geoArea2(p) === 0) return null;
+    if (p.length === 3) return 'dreieck';
+    if (p.length === 4) {
+      const e = p.map((a, i) => { const b = p[(i + 1) % 4]; return [b[0] - a[0], b[1] - a[1]]; });
+      const right = e.every((v, i) => { const w = e[(i + 1) % 4]; return v[0] * w[0] + v[1] * w[1] === 0; });
+      if (!right) return 'viereck';
+      const l0 = e[0][0] ** 2 + e[0][1] ** 2, l1 = e[1][0] ** 2 + e[1][1] ** 2;
+      return l0 === l1 ? 'quadrat' : 'rechteck';
+    }
+    return 'vieleck';
+  }
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const inB = p => p.every(([x, y]) => x >= 0 && x <= 4 && y >= 0 && y <= 4);
+  // 보여 줄 모양 만들기 (5×5 판)
+  function geoShape(t) {
+    for (let k = 0; k < 200; k++) {
+      let p;
+      if (t === 'quadrat') {
+        if (Math.random() < .25) { const a = ri(1, 2), b = ri(1, 2), o = [ri(0, 4), ri(0, 4)]; p = [o, [o[0] + a, o[1] + b], [o[0] + a - b, o[1] + b + a], [o[0] - b, o[1] + a]]; }
+        else { const s = ri(1, 3), x = ri(0, 4 - s), y = ri(0, 4 - s); p = [[x, y], [x + s, y], [x + s, y + s], [x, y + s]]; }
+      } else if (t === 'rechteck') {
+        const w = ri(1, 4), h = ri(1, 4); if (w === h) continue;
+        const x = ri(0, 4 - w), y = ri(0, 4 - h); p = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+      } else {
+        p = [[ri(0, 4), ri(0, 4)], [ri(0, 4), ri(0, 4)], [ri(0, 4), ri(0, 4)]];
+        if (geoArea2(p) < 3) continue;
+      }
+      if (inB(p) && geoClassify(p) === t) return p;
+    }
+    return t === 'dreieck' ? [[0, 4], [4, 4], [2, 0]] : t === 'quadrat' ? [[1, 1], [3, 1], [3, 3], [1, 3]] : [[0, 1], [4, 1], [4, 3], [0, 3]];
+  }
+  // 무늬: 단위(unit)를 되풀이
+  const MUSTER = { AB: [0, 1], AAB: [0, 0, 1], ABB: [0, 1, 1], ABC: [0, 1, 2], AABB: [0, 0, 1, 1] };
+  function musterGen(type, shown) {
+    const unit = MUSTER[type], L = unit.length;
+    shown = shown || ri(Math.max(5, 2 * L), Math.min(9, 3 * L));
+    const seq = Array.from({ length: shown }, (_, i) => unit[i % L]);
+    return { unit, seq, ans: unit[shown % L], k: Math.max(...unit) + 1 };
+  }
+  // 수 보기: 정답 + 함정 순서대로, 범위 안, 겹치지 않게
+  function numOpts(ans, cands, k = 4, lo = 0, hi = 20) {
+    const o = [ans];
+    for (const x of cands) if (o.length < k && x >= lo && x <= hi && !o.includes(x)) o.push(x);
+    for (let d = 1; o.length < k && d < 30; d++) for (const x of [ans + d, ans - d]) if (o.length < k && x >= lo && x <= hi && !o.includes(x)) o.push(x);
+    return o.sort((a, b) => a - b);
+  }
+  const PURE = { geoSimplify, geoClassify, geoShape, musterGen, numOpts, MUSTER };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = PURE; return; }
+  window.MATHE2 = PURE;
+
+  /* ───────── 그림 ───────── */
+  const K = '#3B2A14', RED = '#FF6B57', BLUE = '#4C93EE';
+  // 열 칸(2×5). cells: {c:색} 채움 · {x:1} 지움(빼기) · {d:1} 빈 점선 · null 빈칸. 10개 넘으면 두 판
+  function zfSVG(cells, h = 120) {
+    const F = cells.length > 10 ? 2 : 1, cs = 40, pad = 7, fw = 5 * cs + pad * 2, fh = 2 * cs + pad * 2, gap = 18;
+    const W = F * fw + (F - 1) * gap, out = [];
+    for (let f = 0; f < F; f++) {
+      const ox = f * (fw + gap);
+      out.push(`<rect x="${ox + 1.5}" y="1.5" width="${fw - 3}" height="${fh - 3}" rx="8" fill="#fff" stroke="${K}" stroke-width="3"/>`);
+      for (let i = 1; i < 5; i++) out.push(`<line x1="${ox + pad + i * cs}" y1="${pad}" x2="${ox + pad + i * cs}" y2="${fh - pad}" stroke="#D9CBB4" stroke-width="${i === 5 ? 3 : 1.6}"/>`);
+      out.push(`<line x1="${ox + pad}" y1="${pad + cs}" x2="${ox + fw - pad}" y2="${pad + cs}" stroke="#D9CBB4" stroke-width="1.6"/>`);
+      for (let j = 0; j < 10; j++) {
+        const c = cells[f * 10 + j]; if (!c) continue;
+        const x = ox + pad + (j % 5) * cs + cs / 2, y = pad + Math.floor(j / 5) * cs + cs / 2, r = cs * .36;
+        if (c.c) out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${c.c}" stroke="${K}" stroke-width="2.4"/>`);
+        else if (c.x) out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="#FBE3DC" stroke="${K}" stroke-width="2.2" opacity=".75"/><path d="M${x - r} ${y - r}L${x + r} ${y + r}M${x + r} ${y - r}L${x - r} ${y + r}" stroke="#C4553C" stroke-width="3.4" stroke-linecap="round"/>`);
+        else if (c.d) out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${K}" stroke-width="2.2" stroke-dasharray="4 4" opacity=".7"/>`);
+      }
+    }
+    return `<svg class="m2-zf" viewBox="0 0 ${W} ${fh}" style="height:${h}px">${out.join('')}</svg>`;
+  }
+  // 수 보기용: 위 줄 빨강 5, 아래 줄 파랑 5 (다섯 묶음이 잘 보이게)
+  const zfCount = n => Array.from({ length: n > 10 ? 20 : 10 }, (_, i) => i < n ? { c: i % 10 < 5 ? RED : BLUE } : null);
+  const PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]], 6: [[30, 24], [70, 24], [30, 50], [70, 50], [30, 76], [70, 76]] };
+  const dieSVG = (n, h = 150) => `<svg class="m2-die" viewBox="-4 -4 108 108" style="height:${h}px"><rect x="0" y="0" width="100" height="100" rx="20" fill="#fff" stroke="${K}" stroke-width="4"/>${PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9.5" fill="${K}"/>`).join('')}</svg>`;
+  // 흩어진 점 (겹치지 않게)
+  function scatterSVG(n, h = 150, col = RED) {
+    const pts = [];
+    for (let k = 0; pts.length < n && k < 2000; k++) { const p = [16 + Math.random() * 168, 16 + Math.random() * 108]; if (pts.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 34)) pts.push(p); }
+    return `<svg class="m2-sc" viewBox="0 0 200 140" style="height:${h}px">${pts.map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="${col}" stroke="${K}" stroke-width="2.6"/>`).join('')}</svg>`;
+  }
+  // 치즈 조각 더미 (한 줄에 5개)
+  const wedge = (x, y) => `<g transform="translate(${x} ${y})"><path d="M2 30L36 10L36 30Z" fill="#FFC531" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/><path d="M36 10L42 14L42 34L36 30Z M2 30L36 30L42 34L8 34Z" fill="#E3A20B" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="26" cy="23" r="3" fill="#E3A20B"/><circle cx="16" cy="27" r="2" fill="#E3A20B"/></g>`;
+  function cheeseSVG(n, h) {
+    const rows = Math.ceil(n / 5), W = 5 * 46 + 6, H = rows * 42 + 4;
+    return `<svg class="m2-ch" viewBox="0 0 ${W} ${H}" style="height:${h || rows * 46}px">${Array.from({ length: n }, (_, i) => wedge(4 + (i % 5) * 46, 2 + Math.floor(i / 5) * 42)).join('')}</svg>`;
+  }
+  const COVER = `<div class="m2-cover"><svg viewBox="0 0 200 120"><path d="M46 104C22 104 12 88 16 74C6 64 14 44 32 46C32 26 56 18 70 30C78 12 110 10 120 30C134 18 162 24 162 46C182 44 192 66 182 80C190 96 176 106 160 104Z" fill="#fff" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><text x="100" y="86" text-anchor="middle" font-size="58" font-weight="700" fill="${K}" font-family="Fredoka, sans-serif">?</text></svg></div>`;
+  const nopt = x => ({ html: `<span class="num">${x}</span>`, ok: false, v: x });
+  const numOptsHTML = (ans, cands, lo, hi, k = 4) => numOpts(ans, cands, k, lo, hi).map(x => ({ ...nopt(x), ok: x === ans }));
+
+  /* ───────── CSS ───────── */
+  if (!document.getElementById('m2-css')) {
+    const st = document.createElement('style'); st.id = 'm2-css';
+    st.textContent = `
+.m2-col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.m2-flash { position: relative; padding: 18px 26px; background: var(--paper); border: 3px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 var(--shade); min-width: 240px; min-height: 170px; display: grid; place-items: center; }
+.m2-flash svg { max-width: min(78vw, 560px); }
+.m2-cover { position: absolute; inset: -3px; border-radius: 26px; background: var(--c-soft); border: 3px solid var(--c); display: grid; place-items: center; transform: scale(.6); opacity: 0; pointer-events: none; transition: transform .35s cubic-bezier(.2,1.5,.4,1), opacity .2s; }
+.m2-cover svg { width: 160px; height: auto; }
+.m2-flash.covered .m2-cover { transform: none; opacity: 1; }
+.m2-peek { min-width: 220px; }
+.m2-peek[hidden] { display: none; }
+.stage.m2-wait .opts { opacity: .3; pointer-events: none; }
+.m2-houses { display: flex; gap: 18px; align-items: flex-end; }
+.m2-house { width: min(170px, 22vw); }
+.m2-house svg { width: 100%; height: auto; display: block; }
+.m2-vg { display: flex; align-items: center; gap: 26px; }
+.m2-side { min-width: 200px; min-height: 160px; padding: 14px 20px; background: var(--paper); border: 3px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 var(--shade); display: grid; place-items: center; }
+.m2-side .m2-big { font-size: 110px; font-weight: 600; line-height: 1; color: var(--ink); }
+.m2-slot { width: 110px; height: 110px; border-radius: 24px; border: 4px dashed var(--c); display: grid; place-items: center; font-size: 84px; font-weight: 700; color: var(--c-d); background: var(--c-soft); line-height: 1; }
+.m2-slot.full { border-style: solid; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.opt .num.m2-sym { font-size: 92px; }
+.opt .m2-w { font-size: 20px; font-weight: 600; color: var(--mute); }
+.m2-eq { font-size: 78px; font-weight: 600; line-height: 1; display: flex; align-items: center; gap: 18px; color: var(--ink); }
+.m2-eq .m2-box { min-width: 96px; height: 96px; border-radius: 22px; border: 4px dashed var(--c); background: var(--c-soft); color: var(--c-d); display: inline-grid; place-items: center; padding: 0 10px; }
+.m2-eq .m2-box.full { border-style: solid; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.m2-eq.sm { font-size: 44px; color: var(--mute); gap: 10px; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.m2-zh-wrap { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; }
+.m2-zh { width: min(330px, 70vw); display: flex; flex-direction: column; align-items: stretch; }
+.m2-zh .m2-roof svg { width: 100%; height: auto; display: block; margin-bottom: -3px; }
+.m2-fl { display: grid; grid-template-columns: 1fr 1fr; border: 3px solid ${K}; border-top: none; background: #fff; }
+.m2-fl:first-of-type { border-top: 3px solid ${K}; }
+.m2-cell { height: min(76px, 9vh); font-size: 50px; font-weight: 600; display: grid; place-items: center; color: var(--ink); background: transparent; border: none; }
+.m2-cell + .m2-cell { border-left: 3px solid ${K}; }
+.m2-cell.gap { color: var(--c-d); background: var(--c-soft); }
+.m2-cell.gap::before { content: '?'; opacity: .5; }
+.m2-cell.gap.sel { box-shadow: inset 0 0 0 5px var(--sun); background: var(--sun-soft); }
+.m2-cell.gap.sel::before { opacity: 1; }
+.m2-cell.gap.done::before { content: none; }
+.m2-cell.done { background: var(--ok-soft); color: var(--ok-d); animation: pop .4s cubic-bezier(.2,1.6,.4,1) both; }
+.m2-cell.bad { animation: shake .4s; background: var(--no-soft); }
+.m2-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: min(420px, 90vw); }
+.m2-pad .opt { min-height: 84px; }
+.m2-pad .opt .num { font-size: 50px; }
+.stage.think .m2-pad { opacity: .45; pointer-events: none; }
+.m2-row { display: flex; align-items: center; gap: min(10px, 1.2vw); padding: 14px 18px; background: var(--paper); border: 3px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 var(--shade); max-width: 96%; }
+.m2-row .m2-it { width: min(82px, 8vw); }
+.m2-row .m2-it svg { width: 100%; height: auto; display: block; }
+.m2-row .m2-q { width: min(82px, 8vw); aspect-ratio: 1; border-radius: 18px; border: 4px dashed var(--c); background: var(--c-soft); display: grid; place-items: center; font-size: 46px; font-weight: 700; color: var(--c-d); }
+.m2-row .m2-q.full { border-style: solid; background: #fff; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+.m2-row .m2-q svg { width: 100%; height: auto; }
+.m2-geo { display: flex; align-items: center; justify-content: center; gap: 30px; width: 100%; flex: 1; min-height: 0; }
+.m2-board { height: min(560px, 62vh); aspect-ratio: 1; max-width: 88vw; }
+.m2-board svg { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.m2-board .m2-hit { fill: transparent; cursor: pointer; }
+.m2-board .m2-pin.on { fill: ${RED}; }
+.m2-board .m2-first { fill: none; stroke: ${RED}; stroke-width: 1.2; animation: m2pulse 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes m2pulse { 50% { transform: scale(1.35); opacity: .5; } }
+.m2-board.bad .m2-band { stroke: #C4553C; animation: shake .4s; }
+.m2-board.good .m2-band { fill: rgba(52,184,102,.25); stroke: var(--ok-d); }
+.m2-gside { display: flex; flex-direction: column; gap: 14px; width: 230px; }
+.m2-gside .m2-goal { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px; background: var(--c-soft); border-radius: 22px; font-size: 26px; font-weight: 700; color: var(--c-d); }
+.m2-gside .m2-goal svg { width: 90px; height: 90px; }
+.m2-small-board { width: min(300px, 40vh); aspect-ratio: 1; }
+.m2-small-board svg { width: 100%; height: 100%; display: block; }
+@media (orientation: portrait) {
+  .m2-geo { flex-direction: column; gap: 18px; }
+  .m2-board { height: auto; width: min(600px, 86vw); }
+  .m2-gside { flex-direction: row; width: auto; flex-wrap: wrap; justify-content: center; }
+  .m2-gside .m2-goal { flex-direction: row; gap: 12px; }
+  .m2-gside .m2-goal svg { width: 56px; height: 56px; }
+  .m2-zh-wrap { flex-direction: column; gap: 22px; }
+  .m2-vg { gap: 16px; }
+  .m2-side { min-width: 170px; }
+}
+@media (max-height: 760px) { .m2-side .m2-big { font-size: 90px; } .m2-eq { font-size: 64px; } .m2-cell { height: 62px; font-size: 42px; } }
+`;
+    document.head.append(st);
+  }
+
+  /* ───────── 아이콘 ───────── */
+  const A = ACC;
+  Object.assign(ICONS, {
+    mengen: `<svg viewBox="0 0 40 40" fill="none" stroke-linejoin="round"><rect x="4" y="11" width="32" height="18" rx="2.5" stroke="#26231F" stroke-width="2.3"/><path d="M4 20h32" stroke="#26231F" stroke-width="1.4"/>${[0, 1, 2, 3, 4].map(i => `<circle cx="${7.6 + i * 6.2}" cy="15.5" r="2.2" fill="#26231F"/>`).join('')}${[0, 1].map(i => `<circle cx="${7.6 + i * 6.2}" cy="24.5" r="2.2" fill="${A}"/>`).join('')}<path d="M27 3l-3 5h4l-3 5" stroke="${A}" stroke-width="2" stroke-linecap="round"/></svg>`,
+    nachbar: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 34V22l5-5 5 5v12z M14 34V20l6-6 6 6v14z M28 34V22l5-5 5 5v12z" stroke="#26231F"/><path d="M18 27h4" stroke="${A}" stroke-width="2.6"/><path d="M5.5 26h3M31.5 26h3" stroke="#26231F" stroke-dasharray="1 2"/></svg>`,
+    vergleich: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="20" r="3" fill="#26231F"/><path d="M24 11l-10 9 10 9" stroke="${A}" stroke-width="3"/><circle cx="31" cy="13" r="3" fill="#26231F"/><circle cx="31" cy="27" r="3" fill="#26231F"/><circle cx="36" cy="20" r="3" fill="#26231F"/></svg>`,
+    zahlenhaus: `<svg viewBox="0 0 40 40" fill="none" stroke="#26231F" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 15L20 4l14 11z"/><path d="M8 15v21h24V15M8 22h24M8 29h24M20 15v21"/><path d="M18 9.5h4" stroke="${A}" stroke-width="2.6"/></svg>`,
+    plusminus: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-width="3"><path d="M12 6v16M4 14h16" stroke="#26231F"/><path d="M22 28h14" stroke="${A}"/><circle cx="9" cy="32" r="2.4" fill="#26231F" stroke="none"/><circle cx="16" cy="32" r="2.4" fill="#26231F" stroke="none"/></svg>`,
+    muster: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round"><circle cx="7" cy="20" r="4.5" stroke="#26231F"/><rect x="13" y="15.5" width="9" height="9" stroke="${A}"/><circle cx="28" cy="20" r="4.5" stroke="#26231F"/><rect x="33" y="15.5" width="6" height="9" stroke="#26231F" stroke-dasharray="2 2"/></svg>`,
+    geobrett: `<svg viewBox="0 0 40 40" fill="none">${[0, 1, 2, 3].flatMap(i => [0, 1, 2, 3].map(j => `<circle cx="${7 + i * 8.7}" cy="${7 + j * 8.7}" r="1.8" fill="#26231F"/>`)).join('')}<path d="M7 33L24.4 7 33.1 33Z" stroke="${A}" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
+  });
+
+  /* ───────── 부모 화면 이름 ───────── */
+  Object.assign(ITEM_KO_X, {
+    meng: v => `수 순간 보기 ${v}`,
+    nb: v => v === 'vor' ? '앞의 수 (바로 앞)' : '뒤의 수 (바로 뒤)',
+    vg: v => v === 'zahl' ? '수 크기 비교 (<, >, =)' : '양 비교 (<, >, =)',
+    zh: v => `수의 집 ${v}`,
+    pm: v => ({ plus: '덧셈 (10까지)', minus: '뺄셈 (10까지)', luecke: '빈칸 덧셈 (3+_=7)' }[v] || v),
+    must: v => `무늬 이어 가기 ${v}`,
+    geo: v => `점판 ${SHAPES[v] ? SHAPES[v].de : v}`,
+  });
+
+  /* ───────── Zahlen ─ Blitzblick ───────── */
+  // 작은 수가 더 자주 (10까지는 두 번씩)
+  const MENG_POOL = [...Array.from({ length: 10 }, (_, i) => i + 1), ...Array.from({ length: 10 }, (_, i) => i + 1), ...Array.from({ length: 10 }, (_, i) => i + 11)];
+  act('mengen', 'zahlen', 'Blitzblick', '수 순간 보기 (열 칸·주사위)', 6, async (st, ctx) => {
+    const n = pickW(MENG_POOL, x => 'meng:' + x, ctx);
+    let picHTML;
+    if (n <= 6) { const r = rnd(n <= 5 ? ['die', 'zf', 'sc'] : ['die', 'zf']); picHTML = r === 'die' ? dieSVG(n) : r === 'sc' ? scatterSVG(n) : zfSVG(zfCount(n), 130); }
+    else picHTML = zfSVG(zfCount(n), n > 10 ? 110 : 130);
+    const showMs = n > 10 ? 2300 : 1800;
+    let covered = false, peeked = false;
+    const opts = numOptsHTML(n, shuffle([n + 1, n - 1, n > 5 ? n - 5 : n + 5, n + 2, n - 2]), 1, 20);
+    const p = ask(st, ctx, {
+      top: `<div class="m2-col"><div class="m2-flash">${picHTML}${COVER}</div><button class="btn m2-peek" hidden>${I.play} Nochmal sehen</button></div>`,
+      opts, cols: 4,
+      speak: () => say(covered ? 'Wie viele Punkte waren es?' : 'Schau genau hin!'),
+      onRight: () => { flash.classList.remove('covered'); peek.hidden = true; say(`${n}!`); }, wait: 1900,
+    });
+    const flash = st.querySelector('.m2-flash'), peek = st.querySelector('.m2-peek');
+    st.classList.add('m2-wait');
+    const cover = () => { flash.classList.add('covered'); st.classList.remove('m2-wait'); peek.hidden = false; if (!covered) { covered = true; say('Wie viele Punkte waren es?'); } };
+    later(ctx.tok, cover, showMs);
+    peek.onclick = () => { if (!flash.classList.contains('covered')) return; peeked = true; SFX.tap(); flash.classList.remove('covered'); st.classList.add('m2-wait'); later(ctx.tok, cover, 1500); };
+    const first = (await p) && !peeked;
+    st.classList.remove('m2-wait');
+    rec('zahlen', 'meng:' + n, first); return first;
+  });
+
+  /* ───────── Zahlen ─ Nachbarzahlen ───────── */
+  const houseSVG = (txt, kind) => {
+    const body = kind === 'ask' ? 'var(--c-soft)' : kind === 'empty' ? '#FBF6EE' : '#fff';
+    const dash = kind === 'empty' ? 'stroke-dasharray="7 6"' : '';
+    const col = kind === 'ask' ? 'var(--c-d)' : '#2E2418';
+    return `<svg viewBox="0 0 120 140"><path d="M8 58L60 8l52 50z" fill="${kind === 'mid' ? '#FFC531' : '#fff'}" stroke="${K}" stroke-width="4" stroke-linejoin="round" ${dash}/><rect x="16" y="58" width="88" height="76" rx="4" fill="${body}" stroke="${K}" stroke-width="4" ${dash}/><text class="t" x="60" y="117" text-anchor="middle" font-size="54" font-weight="600" fill="${col}" font-family="Fredoka, sans-serif">${txt}</text></svg>`;
+  };
+  act('nachbar', 'zahlen', 'Nachbarzahlen', '바로 앞의 수·뒤의 수 (20까지)', 6, async (st, ctx) => {
+    const kind = pickW(['vor', 'nach'], k => 'nb:' + k, ctx);
+    const n = kind === 'vor' ? ri(2, 20) : ri(1, 19), ans = kind === 'vor' ? n - 1 : n + 1, trap = kind === 'vor' ? n + 1 : n - 1;
+    const L = kind === 'vor' ? ['?', 'ask'] : ['', 'empty'], R = kind === 'nach' ? ['?', 'ask'] : ['', 'empty'];
+    const opts = numOptsHTML(ans, [trap, kind === 'vor' ? ans - 1 : ans + 1], 0, 20, 3);
+    const first = await ask(st, ctx, {
+      top: `<div class="m2-houses"><div class="m2-house">${houseSVG(...L)}</div><div class="m2-house">${houseSVG(n, 'mid')}</div><div class="m2-house">${houseSVG(...R)}</div></div>`,
+      opts, cols: 3,
+      speak: () => say(kind === 'vor' ? `Welche Zahl kommt vor ${n}?` : `Welche Zahl kommt nach ${n}?`),
+      onRight: () => { const t = st.querySelectorAll('.m2-house')[kind === 'vor' ? 0 : 2].querySelector('.t'); t.textContent = ans; say(kind === 'vor' ? `Vor ${n} kommt ${ans}.` : `Nach ${n} kommt ${ans}.`); },
+      onWrong: x => say(x.v === trap ? (kind === 'vor' ? `${trap} kommt nach ${n}. Welche Zahl kommt davor?` : `${trap} kommt vor ${n}. Welche Zahl kommt danach?`) : (kind === 'vor' ? `Welche Zahl kommt direkt vor ${n}?` : `Welche Zahl kommt direkt nach ${n}?`)),
+      wait: 1900,
+    });
+    rec('zahlen', 'nb:' + kind, first); return first;
+  });
+
+  /* ───────── Zahlen ─ Vergleichen < > = ───────── */
+  const REL = [['<', 'kleiner als', 'kleiner'], ['=', 'gleich', 'gleich'], ['>', 'größer als', 'größer']];
+  act('vergleich', 'zahlen', 'Größer, kleiner, gleich', '< > = 비교하기', 6, async (st, ctx) => {
+    const mode = pickW(['zahl', 'menge'], k => 'vg:' + k, ctx);
+    const hi = mode === 'zahl' ? 20 : 10;
+    let a = ri(1, hi), b;
+    if (Math.random() < .2) b = a;
+    else { do { b = Math.random() < .5 ? a + rnd([-2, -1, 1, 2]) : ri(1, hi); } while (b === a || b < 1 || b > hi); }
+    const rel = a < b ? '<' : a > b ? '>' : '=';
+    const side = v => mode === 'zahl' ? `<span class="m2-big">${v}</span>` : cheeseSVG(v, Math.ceil(v / 5) * 46);
+    const opts = REL.map(([s, , w]) => ({ html: `<span class="num m2-sym">${esc(s)}</span><span class="m2-w">${w}</span>`, ok: s === rel, s }));
+    const wordOf = s => REL.find(r => r[0] === s)[1];
+    const first = await ask(st, ctx, {
+      top: `<div class="m2-col"><div class="m2-vg"><div class="m2-side">${side(a)}</div><div class="m2-slot">?</div><div class="m2-side">${side(b)}</div></div></div>`,
+      opts, cols: 3,
+      speak: () => say(mode === 'zahl' ? `${a} und ${b}. Welches Zeichen passt?` : 'Wo ist mehr Käse? Welches Zeichen passt?'),
+      onRight: x => { const sl = st.querySelector('.m2-slot'); sl.textContent = x.s; sl.classList.add('full'); say(rel === '=' ? `${a} ist gleich ${b}.` : `${a} ist ${wordOf(rel)} ${b}.`); },
+      onWrong: () => say(mode === 'zahl' ? `${a} und ${b}. Die offene Seite zeigt zur größeren Zahl.` : 'Zähl den Käse auf beiden Seiten. Die offene Seite zeigt zu mehr.'),
+      wait: 2300,
+    });
+    rec('zahlen', 'vg:' + mode, first); return first;
+  });
+
+  /* ───────── Rechnen ─ Zahlenhaus ───────── */
+  act('zahlenhaus', 'rechnen', 'Zahlenhaus', '수의 집 (가르기)', 3, (st, ctx) => new Promise(res => {
+    const tok = ctx.tok;
+    const R = pickW([3, 4, 5, 6, 7, 8, 9, 10], x => 'zh:' + x, ctx);
+    const nf = Math.min(4, R + 1);
+    const as = shuffle(Array.from({ length: R + 1 }, (_, i) => i).filter(i => R >= 5 ? i > 0 && i < R : true)).slice(0, nf).sort((x, y) => x - y);
+    const floors = as.map(a => ({ v: [a, R - a], gap: Math.random() < .5 ? 0 : 1 }));
+    st.innerHTML = `<div class="m2-zh-wrap"><div class="m2-zh"><div class="m2-roof"><svg viewBox="0 0 200 84"><path d="M4 82L100 4l96 78z" fill="#FFC531" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><text x="100" y="72" text-anchor="middle" font-size="44" font-weight="700" fill="${K}" font-family="Fredoka, sans-serif">${R}</text></svg></div>
+      ${floors.map((f, i) => `<div class="m2-fl">${[0, 1].map(s => s === f.gap ? `<button class="m2-cell gap" data-f="${i}"></button>` : `<div class="m2-cell">${f.v[s]}</div>`).join('')}</div>`).join('')}</div>
+      <div class="m2-col"><div class="hint">Was fehlt?</div><div class="m2-pad">${Array.from({ length: R + 1 }, (_, i) => `<button class="opt" data-v="${i}"><span class="num">${i}</span></button>`).join('')}</div></div></div>`;
+    const cells = [...st.querySelectorAll('.m2-cell.gap')];
+    let cur = 0, first = true, lock = false;
+    const q = i => { const f = floors[i]; return f.gap === 0 ? `Wie viel und ${f.v[1]} sind ${R}?` : `${f.v[0]} und wie viel sind ${R}?`; };
+    const select = i => { cur = i; cells.forEach((c, j) => c.classList.toggle('sel', j === i)); };
+    const speak = () => say(cur === 0 && !cells[0].classList.contains('done') ? `Das Zahlenhaus mit ${R} auf dem Dach. ${q(cur)}` : q(cur));
+    ctx.spk(speak);
+    cells.forEach((c, i) => c.onclick = () => { if (lock || c.classList.contains('done')) return; SFX.tap(); select(i); say(q(i)); });
+    select(0); speak();
+    st.querySelectorAll('.m2-pad .opt').forEach(b => b.onclick = () => {
+      if (lock) return;
+      const v = +b.dataset.v, f = floors[cur], c = cells[cur];
+      if (v === f.v[f.gap]) {
+        c.textContent = v; c.classList.add('done'); c.classList.remove('sel'); SFX.ok();
+        const nx = cells.findIndex(x => !x.classList.contains('done'));
+        if (nx < 0) { lock = true; say(`${praise()} Das Zahlenhaus ist fertig.`); rec('rechnen', 'zh:' + R, first); later(tok, () => res(first), 1900); return; }
+        say(`${f.v[0]} und ${f.v[1]} sind ${R}.`);
+        later(tok, () => { select(nx); }, 400);
+      } else {
+        first = false; lock = true; SFX.no(); b.classList.add('wrong'); c.classList.remove('bad'); void c.offsetWidth; c.classList.add('bad'); st.classList.add('think');
+        say(`${f.gap === 0 ? v + ' und ' + f.v[1] : f.v[0] + ' und ' + v} sind nicht ${R}.`);
+        later(tok, () => { b.classList.remove('wrong'); c.classList.remove('bad'); st.classList.remove('think'); lock = false; }, 1700);
+      }
+    });
+  }));
+
+  /* ───────── Rechnen ─ Plus und Minus bis 10 ───────── */
+  act('plusminus', 'rechnen', 'Plus und Minus', '10까지 더하기·빼기', 6, async (st, ctx) => {
+    const op = pickW(['plus', 'minus', 'plus', 'minus', 'luecke'], k => 'pm:' + k, ctx);
+    let a, b, ans, eq, cells, sp, other;
+    if (op === 'plus') {
+      a = ri(1, 8); b = ri(1, 10 - a); ans = a + b; other = Math.abs(a - b);
+      cells = Array.from({ length: 10 }, (_, i) => i < a ? { c: RED } : i < a + b ? { c: BLUE } : null);
+      eq = `${a} + ${b} = <span class="m2-box">?</span>`; sp = `Wie viel ist ${a} plus ${b}?`;
+    } else if (op === 'minus') {
+      a = ri(3, 10); b = ri(1, a - 1); ans = a - b; other = Math.min(10, a + b);
+      cells = Array.from({ length: 10 }, (_, i) => i < a - b ? { c: RED } : i < a ? { x: 1 } : null);
+      eq = `${a} − ${b} = <span class="m2-box">?</span>`; sp = `Wie viel ist ${a} minus ${b}?`;
+    } else {
+      const c = ri(4, 10); a = ri(1, c - 1); b = c; ans = c - a; other = c;
+      cells = Array.from({ length: 10 }, (_, i) => i < a ? { c: RED } : i < c ? { d: 1 } : null);
+      eq = `${a} + <span class="m2-box">?</span> = ${c}`; sp = `${a} plus wie viel ist ${c}?`;
+    }
+    const opts = numOptsHTML(ans, shuffle([ans + 1, ans - 1, other]), 0, 10);
+    const tausch = op === 'plus' && a !== b && Math.random() < .3;
+    const first = await ask(st, ctx, {
+      top: `<div class="m2-col"><div class="m2-flash">${zfSVG(cells, 120)}</div><div class="m2-eq">${eq}</div></div>`,
+      opts, cols: 4, speak: () => say(sp),
+      onRight: () => {
+        const bx = st.querySelector('.m2-box'); bx.textContent = ans; bx.classList.add('full');
+        if (tausch) { st.querySelector('.m2-col').insertAdjacentHTML('beforeend', `<div class="m2-eq sm">Tauschaufgabe: ${b} + ${a} = ${ans}</div>`); say(`${praise()} ${a} plus ${b} ist ${ans}. Und ${b} plus ${a} ist auch ${ans}!`); }
+        else say(op === 'plus' ? `${a} plus ${b} ist ${ans}.` : op === 'minus' ? `${a} minus ${b} ist ${ans}.` : `${a} plus ${ans} ist ${b}.`);
+      },
+      onWrong: () => say(op === 'minus' ? `Die durchgestrichenen sind weg. Wie viele bleiben?` : op === 'luecke' ? `Zähl die leeren Kreise.` : `Zähl alle Punkte zusammen.`),
+      wait: tausch ? 3600 : 2000,
+    });
+    rec('rechnen', 'pm:' + op, first); return first;
+  });
+
+  /* ───────── Formen ─ Muster fortsetzen ───────── */
+  const FIX = { kreis: { r: 34 }, quadrat: { s: 58 }, rechteck: { w: 82, hh: 40 }, dreieck: { v: [[50, 14], [88, 80], [12, 80]] } };
+  const MCOL = ['#FF6B57', '#4C93EE', '#FFC531', '#3FC174', '#B07CE8'];
+  const elSVG = e => shapeSVG(e.t, Object.assign({ fill: e.fill, rot: 0 }, FIX[e.t]));
+  act('muster', 'formen', 'Muster', '무늬 이어 가기', 6, async (st, ctx) => {
+    const type = pickW(Object.keys(MUSTER), t => 'must:' + t, ctx);
+    const g = musterGen(type);
+    const mode = rnd(['form', 'farbe', 'beide']);
+    const ts = shuffle(SHAPE_KEYS), cs = shuffle(MCOL), t0 = rnd(SHAPE_KEYS), c0 = rnd(MCOL);
+    // 원소 g.k개 + 보기용 낯선 것 1개
+    const els = Array.from({ length: g.k + 1 }, (_, i) => mode === 'form' ? { t: ts[i], fill: c0 } : mode === 'farbe' ? { t: t0, fill: cs[i] } : { t: ts[i], fill: cs[i] });
+    // 보기: 정답 + 다른 단위 원소 + 낯선 것, 최대 3개
+    const pick = [g.ans, ...shuffle(Array.from({ length: g.k }, (_, i) => i).filter(i => i !== g.ans)).slice(0, 1), g.k];
+    const opts = shuffle(pick).map(i => ({ html: elSVG(els[i]), ok: i === g.ans }));
+    const first = await ask(st, ctx, {
+      top: `<div class="m2-row">${g.seq.map(i => `<div class="m2-it">${elSVG(els[i])}</div>`).join('')}<div class="m2-q">?</div></div>`,
+      opts, cols: 3,
+      speak: () => say('Wie geht das Muster weiter?'),
+      onRight: () => { const q = st.querySelector('.m2-q'); q.innerHTML = elSVG(els[g.ans]); q.classList.add('full'); say(praise()); },
+      onWrong: () => say('Schau, was sich immer wiederholt.'),
+      wait: 1700,
+    });
+    rec('formen', 'must:' + type, first); return first;
+  });
+
+  /* ───────── Formen ─ Geobrett ───────── */
+  const GP = i => 12 + i * 19;   // 핀 위치 (0–4 → 12…88)
+  function boardSVG(band, o = {}) {
+    const pins = [], hits = [];
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+      pins.push(`<circle class="m2-pin" data-p="${x},${y}" cx="${GP(x)}" cy="${GP(y)}" r="2.6" fill="#5A3E1E"/><circle cx="${GP(x) - .8}" cy="${GP(y) - .8}" r=".9" fill="#fff" opacity=".6"/>`);
+      if (o.hit) hits.push(`<circle class="m2-hit" data-x="${x}" data-y="${y}" cx="${GP(x)}" cy="${GP(y)}" r="8.5"/>`);
+    }
+    const bp = band && band.length ? band.map(([x, y]) => `${GP(x)},${GP(y)}`).join(' ') : '';
+    return `<svg viewBox="0 0 100 100"><rect x="1.5" y="1.5" width="97" height="97" rx="7" fill="#E9C38B" stroke="${K}" stroke-width="2"/>
+      <path d="M6 22c20-2 40 3 88-1M6 52c30 3 50-3 88 1M6 80c22-2 50 3 88-1" stroke="#D3A86A" stroke-width=".9" fill="none"/>
+      <g class="m2-bandg">${bp ? `<${o.open ? 'polyline' : 'polygon'} class="m2-band" points="${bp}" fill="${o.open ? 'none' : 'rgba(255,107,87,.18)'}" stroke="${RED}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}</g>
+      ${pins.join('')}<g class="m2-extra"></g>${hits.join('')}</svg>`;
+  }
+  const GEO_T = ['quadrat', 'rechteck', 'dreieck'];
+  const INDEF = { quadrat: 'ein Quadrat', rechteck: 'ein Rechteck', dreieck: 'ein Dreieck', kreis: 'einen Kreis' };
+  act('geobrett', 'formen', 'Geobrett', '점판에 도형 만들기', 4, async (st, ctx) => {
+    const t = pickW(GEO_T, x => 'geo:' + x, ctx);
+    let first;
+    if (Math.random() < .35) {
+      // B) 이름 맞히기
+      const opts = ['dreieck', 'quadrat', 'rechteck', 'kreis'].map(x => ({ html: `<span class="nm">${SHAPES[x].de}</span>`, ok: x === t, w: SHAPES[x].de }));
+      first = await ask(st, ctx, {
+        top: `<div class="m2-small-board">${boardSVG(geoShape(t))}</div>`, opts, cols: 4,
+        speak: os => sayOpts('Welche Form ist das?', os.map(x => [x.w, x.el])),
+        onRight: () => say(t === 'quadrat' ? 'Ein Quadrat! Alle Seiten sind gleich lang.' : t === 'rechteck' ? 'Ein Rechteck! Zwei lange und zwei kurze Seiten.' : 'Ein Dreieck! Drei Ecken.'), wait: 2100,
+      });
+    } else {
+      // A) 고무줄 걸기: 핀을 차례로 누르고, 마지막에 첫 핀을 다시 누르기
+      first = await new Promise(res => {
+        const tok = ctx.tok;
+        st.innerHTML = `<div class="m2-geo"><div class="m2-board">${boardSVG(null, { hit: true })}</div><div class="m2-gside">
+          <div class="m2-goal">${shapeSVG(t, Object.assign({ fill: '#fff', rot: 0 }, FIX[t]))}<span>${SHAPES[t].de}</span></div>
+          <button class="btn b-un">${I.undo} Zurück</button><button class="btn b-new">Neu</button></div></div>`;
+        const board = st.querySelector('.m2-board'), svg = board.querySelector('svg'), bandG = svg.querySelector('.m2-bandg'), extra = svg.querySelector('.m2-extra');
+        let pts = [], closed = false, f = true, lock = false;
+        const draw = () => {
+          const bp = pts.map(([x, y]) => `${GP(x)},${GP(y)}`).join(' ');
+          bandG.innerHTML = pts.length > 1 || closed ? `<${closed ? 'polygon' : 'polyline'} class="m2-band" points="${bp}" fill="${closed ? 'rgba(255,107,87,.18)' : 'none'}" stroke="${RED}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>` : '';
+          svg.querySelectorAll('.m2-pin').forEach(c => { const [x, y] = c.dataset.p.split(',').map(Number); c.classList.toggle('on', pts.some(p => p[0] === x && p[1] === y)); });
+          extra.innerHTML = pts.length >= 3 && !closed ? `<circle class="m2-first" cx="${GP(pts[0][0])}" cy="${GP(pts[0][1])}" r="5"/>` : '';
+        };
+        const sp = () => say(`Spanne ${INDEF[t]}. Tippe die Nägel nacheinander an. Zum Schluss tippe wieder auf den ersten Nagel.`);
+        ctx.spk(sp); sp();
+        const reset = () => { pts = []; closed = false; board.classList.remove('bad', 'good'); draw(); };
+        st.querySelector('.b-un').onclick = () => { if (lock) return; if (closed) closed = false; else pts.pop(); board.classList.remove('bad'); draw(); };
+        st.querySelector('.b-new').onclick = () => { if (!lock) reset(); };
+        const judge = () => {
+          const k = geoClassify(pts);
+          if (k === t) { lock = true; board.classList.add('good'); SFX.ok(); say(`${praise()} Das ist ${INDEF[t]}.`); later(tok, () => res(f), 1900); return; }
+          f = false; lock = true; board.classList.add('bad'); SFX.no();
+          let msg;
+          if (k === 'quadrat' && t === 'rechteck') msg = 'Das ist ein Quadrat. Alle Seiten sind gleich lang. Ein Rechteck hat zwei lange und zwei kurze Seiten.';
+          else if (k === 'rechteck' && t === 'quadrat') msg = 'Das ist ein Rechteck. Beim Quadrat sind alle vier Seiten gleich lang.';
+          else if (k === 'dreieck') msg = 'Das ist ein Dreieck. Es hat nur drei Ecken.';
+          else if (k === 'quadrat' || k === 'rechteck') msg = `Das ist ${INDEF[k]}. Ein Dreieck hat drei Ecken.`;
+          else if (k === 'viereck') msg = 'Die Ecken sind schief. Versuch es nochmal.';
+          else msg = 'Das passt noch nicht. Versuch es nochmal.';
+          say(msg);
+          later(tok, () => { reset(); lock = false; }, 2600);
+        };
+        svg.addEventListener('click', e => {
+          const h = e.target.closest('.m2-hit'); if (!h || lock || closed) return;
+          const p = [+h.dataset.x, +h.dataset.y];
+          if (pts.length >= 3 && p[0] === pts[0][0] && p[1] === pts[0][1]) { closed = true; SFX.tap(); draw(); judge(); return; }
+          if (pts.some(q => q[0] === p[0] && q[1] === p[1])) return;
+          pts.push(p); SFX.tick(); draw();
+        });
+      });
+    }
+    rec('formen', 'geo:' + t, first); return first;
+  });
+})();

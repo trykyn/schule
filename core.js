@@ -36,6 +36,11 @@
     n: { k: 'x', s: [[[8, 40], [8, 70]], cat(arc(20, 51, 12, 10, 180, 360), [[32, 70]])] },
     u: { k: 'x', s: [cat([[8, 40], [8, 59]], arc(19, 59, 11, 11, 180, 0)), [[30, 40], [30, 70]]] },
     h: { k: 'a', s: [[[8, 10], [8, 70]], cat(arc(20, 51, 12, 10, 180, 360), [[32, 70]])] },
+    // b·p: 막대 먼저 (위→아래), 그다음 배를 오른쪽으로 / d·q: a처럼 동그라미 먼저, 그다음 막대
+    b: { k: 'a', s: [[[8, 10], [8, 70]], arc(20, 55, 12, 15, -150, 150)] },
+    d: { k: 'a', s: [arc(17, 55, 12, 15, -20, -380), [[29, 10], [29, 70]]] },
+    p: { k: 'x', s: [[[8, 40], [8, 97]], arc(20, 55, 12, 15, -150, 150)] },
+    q: { k: 'x', s: [arc(17, 55, 12, 15, -20, -380), [[29, 40], [29, 97]]] },
 
     A: { k: 'c', s: [[[25, 10], [5, 70]], [[25, 10], [45, 70]], [[12, 50], [38, 50]]] },
     E: { k: 'c', s: [[[8, 10], [8, 70]], [[8, 10], [36, 10]], [[8, 40], [32, 40]], [[8, 70], [36, 70]]] },
@@ -49,6 +54,9 @@
     N: { k: 'c', s: [[[8, 10], [8, 70]], [[8, 10], [40, 70]], [[40, 70], [40, 10]]] },
     U: { k: 'c', s: [cat([[8, 10], [8, 52]], arc(24, 52, 16, 18, 180, 0), [[40, 10]])] },
     H: { k: 'c', s: [[[8, 10], [8, 70]], [[40, 10], [40, 70]], [[8, 40], [40, 40]]] },
+    B: { k: 'c', s: [[[8, 10], [8, 70]], cat([[8, 10], [20, 10]], arc(20, 24, 13, 14, -90, 90), [[8, 38]], [[22, 38]], arc(22, 54, 15, 16, -90, 90), [[8, 70]])] },
+    D: { k: 'c', s: [[[8, 10], [8, 70]], cat([[8, 10], [16, 10]], arc(16, 40, 24, 30, -90, 90), [[8, 70]])] },
+    P: { k: 'c', s: [[[8, 10], [8, 70]], cat([[8, 10], [22, 10]], arc(22, 25, 14, 15, -90, 90), [[8, 40]])] },
 
     0: { k: 'd', s: [arc(18, 40, 14, 30, -90, -450)] },
     1: { k: 'd', s: [[[7, 27], [24, 10], [24, 70]]] },
@@ -200,6 +208,7 @@
     const A = seqNorm(ink), B = seqNorm(t, flip);
     return Math.min(dtw(A, B), dtw(A, B.slice().reverse()));
   }
+  const MIRP = { b: 'd', d: 'b', p: 'q', q: 'p' };
   const group = ch => GLYPHS[ch].k === 'c' ? 'c' : GLYPHS[ch].k === 'd' ? 'd' : 'x';
   const FREE_OK = .16;
   // 돌려줌: shape = ok | mirror | bad | empty, like = 비슷해 보이는 다른 글자
@@ -208,11 +217,12 @@
     if (!real.length || real.reduce((s, x) => s + plen(x), 0) < 12) return { shape: 'empty' };
     const I = normPts(real), d = fitD(I, ch, false);
     const dm = isSym(ch) ? 9 : fitD(I, ch, true);
-    let like = null, dl = 9;
+    let like = null, dl = 9, dlx = 9;
     for (const o in GLYPHS) {
       if (o === ch || group(o) !== group(ch)) continue;
       const x = fitD(I, o, false);
       if (x < dl) { dl = x; like = o; }
+      if (o !== MIRP[ch] && x < dlx) dlx = x;
     }
     let mirrorish = dm < d, sq = null;
     const g = GLYPHS[ch];
@@ -222,7 +232,7 @@
     }
     let shape = 'bad';
     if (!mirrorish && d < FREE_OK && d <= dl * 1.05) shape = 'ok';
-    else if (mirrorish && dm < FREE_OK * 1.15 && dm <= dl * 1.05) shape = 'mirror';
+    else if (mirrorish && dm < FREE_OK * 1.15 && dm <= dlx * 1.05) shape = 'mirror';
     return { shape, d, dm, dl, sq, like: dl < FREE_OK ? like : null, place: placement(real, ch) };
   }
   // 줄 맞춤: 바닥줄에 앉았는지, 높이가 맞는지 (글자 칸 단위)
@@ -308,8 +318,18 @@
     ['Nase', '👃'], ['Hose', '👖'], ['Hund', '🐕'], ['Sonne', '☀️'], ['Maus', '🐭'], ['Haus', '🏠'],
     ['Nest', '🪺'], ['Ente', '🦆'], ['Insel', '🏝️'], ['Uhr', '⌚'], ['Hut', '🎩'], ['Hase', '🐰'], ['Mond', '🌙'],
   ];
+  // 음절 낱말 (Fibel처럼 '-'로 나눔). 손뼉 치기·음절 색깔 읽기·받아쓰기
+  const SILBEN = [
+    ['Ball', '⚽'], ['Bus', '🚌'], ['Maus', '🐭'], ['Haus', '🏠'], ['Eis', '🍦'], ['Hut', '🎩'], ['Mond', '🌙'], ['Hund', '🐕'], ['Uhr', '⌚'], ['Tor', '🥅'], ['Ast', '🌿'], ['Nest', '🪺'],
+    ['Ma-ma', '👩'], ['O-ma', '👵'], ['Ro-se', '🌹'], ['Lö-we', '🦁'], ['Na-se', '👃'], ['Ho-se', '👖'], ['Ha-se', '🐰'], ['E-sel', '🫏'], ['La-ma', '🦙'], ['Son-ne', '☀️'], ['En-te', '🦆'],
+    ['Tas-se', '☕'], ['Rat-te', '🐀'], ['Ei-mer', '🪣'], ['Lei-ter', '🪜'], ['Rol-ler', '🛴'], ['Tel-ler', '🍽️'], ['In-sel', '🏝️'], ['Ba-na-ne', '🍌'], ['Sa-lat', '🥗'], ['Ap-fel', '🍎'], ['Bir-ne', '🍐'], ['Dra-che', '🐉'], ['Ti-ger', '🐯'], ['Pin-sel', '🖌️'],
+    ['To-ma-te', '🍅'], ['Ra-ke-te', '🚀'], ['A-mei-se', '🐜'], ['Gi-raf-fe', '🦒'], ['Ze-bra', '🦓'], ['Zi-tro-ne', '🍋'], ['Ba-na-ne', '🍌'], ['Te-le-fon', '☎️'],
+    ['E-le-fant', '🐘'], ['Me-lo-ne', '🍉'], ['Schne-cke', '🐌'], ['Pa-pa-gei', '🦜'], ['Kro-ko-dil', '🐊'], ['A-na-nas', '🍍'], ['Hub-schrau-ber', '🚁'],
+  ].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);
+  const sylOf = w => w.split('-');
+  const wordOf = w => w.replace(/-/g, '');
   const lettersOf = w => [...w.toLowerCase().replace(/[^a-zäöüß]/g, '')];
 
-  const API = { LINES, GLYPHS, group, ANLAUT, REIME, LESEN, arc, cat, plen, resample, resampleN, partial, dtw, traceJudge, freeJudge, placement, normPts, chamfer, isSym, tallyKind, lettersOf, FREE_OK };
+  const API = { LINES, GLYPHS, group, MIRP, SILBEN, sylOf, wordOf, ANLAUT, REIME, LESEN, arc, cat, plen, resample, resampleN, partial, dtw, traceJudge, freeJudge, placement, normPts, chamfer, isSym, tallyKind, lettersOf, FREE_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.CORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);
