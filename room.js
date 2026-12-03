@@ -163,6 +163,10 @@
       `<path d="M90 100L105 72" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/><path d="M91.5 97L103 75" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="${starPath(107, 66, 10, 4.3)}" fill="${YEL}" ${ln(2.2)}/><path d="M118 54l3-3M96 56l-3-3M121 70h4" ${ln(1.8)}/>` },
   ];
   const BY = Object.fromEntries(ITEMS.map(x => [x.id, x]));
+  // 부정관사 붙인 이름: 'Ein Bett', 'Eine Krone', 'Ein rundes Fenster'
+  const FEM = ['t_kiste', 'l_haenge', 'l_laterne', 'l_kette', 'p_sonne', 'k_krone', 'k_muetze', 'g_brille', 'g_sonne', 'h_kette'];
+  const ADJ = ['f_rund', 'te_rund'];
+  const ein = x => (FEM.includes(x.id) ? 'Eine ' : 'Ein ') + (ADJ.includes(x.id) ? x.de[0].toLowerCase() + x.de.slice(1) : x.de);
   const CATS = [['moebel', 'Möbel', '가구'], ['deko', 'Deko', '장식'], ['kleid', 'Kleidung', '옷']];
 
   /* ── 화면 상태 ── */
@@ -247,20 +251,20 @@
     cleanups.push(() => { sel = null; });
     app.querySelector('.back').onclick = () => go(home);
 
-    const missing = n => n === 1 ? 'Dir fehlt noch ein Käse.' : `Dir fehlen noch ${n} Käse.`;
+    const missing = n => n === 1 ? 'Dir fehlt noch ein Stück Käse.' : `Dir fehlen noch ${n} Stück Käse.`;
     function buy(x) {
       const R = room();
-      if (R.cheese < x.p) { SFX.no(); drawCnt('room-shake'); say(`${missing(x.p - R.cheese)} Übe weiter, dann bekommst du mehr!`); return; }
+      if (R.cheese < x.p) { SFX.no(); drawCnt('room-shake'); say(missing(x.p - R.cheese), 200, 'Übe weiter, dann bekommst du mehr!'); return; }
       R.cheese -= x.p; R.owned.push(x.id);
       if (x.cat === 'kleid') R.wear[x.slot] = x.id; else R.place[x.slot] = x.id;
       sel = null; save(); all(true); drawCnt('room-bump');
       SFX.tada(); confetti(50);
-      say(rnd([`Juhu! ${x.de}! Danke, Davin!`, `Oh, wie schön! Danke, Davin!`, `${x.de}! Das gefällt mir sehr!`]));
+      say(`${ein(x)}!`, 200, rnd(['Juhu! Danke, Davin!', 'Oh, wie schön! Danke, Davin!', 'Das gefällt mir sehr!']));
     }
     function use(x) {
       const R = room(), m = x.cat === 'kleid' ? R.wear : R.place;
-      if (m[x.slot] === x.id) { delete m[x.slot]; SFX.tap(); say(x.cat === 'kleid' ? 'Ausgezogen.' : 'Weggeräumt.'); }
-      else { m[x.slot] = x.id; SFX.ok(); say(rnd([`${x.de}!`, 'Wie schön!', 'Danke, Davin!'])); }
+      if (m[x.slot] === x.id) { delete m[x.slot]; SFX.tap(); say(x.cat === 'kleid' ? 'Abgelegt.' : 'Weggeräumt.'); }
+      else { m[x.slot] = x.id; SFX.ok(); say(rnd([`${ein(x)}!`, 'Wie schön!', 'Danke, Davin!'])); }
       save(); drawRoom(); drawShop(true);
       if (m[x.slot]) mood('happy', 1500);
     }
@@ -274,22 +278,23 @@
       if (room().owned.includes(x.id)) { sel = null; return use(x); }
       if (sel === x.id) return buy(x);
       sel = x.id; SFX.tap(); drawRoom(); drawShop(true);
-      say(`${x.de}. Das kostet ${x.p} Käse.`);
+      say(`${ein(x)}!`, 200, `Das kostet ${x.p} Stück Käse.`);
     });
     box.addEventListener('click', e => {
       if (e.target.closest('.room-mimi')) { SFX.ok(); say(rnd(['Piep! Hier wohne ich!', 'Danke, Davin!', 'Mein Zimmer wird so schön!', 'Ich mag Käse!'])); return; }
       const g = e.target.closest('.room-slot'); if (!g) return;
       const s = g.dataset.slot, cat = SLOTS[s].cat;
       if (tab !== cat || sel) { tab = cat; sel = null; all(); }
-      SFX.tap(); say(`${SLOTS[s].de}. Such dir etwas aus!`);
+      SFX.tap(); say(`${SLOTS[s].de}.`, 200, 'Such dir etwas aus!');
       const cards = [...shop.querySelectorAll(`.room-card[data-slot="${s}"]`)];
       if (cards[0]) cards[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       cards.forEach(k => { k.classList.remove('room-wig'); void k.offsetWidth; k.classList.add('room-wig'); });
     });
 
     const first = !R.seen; R.seen = 1; save();
-    later(tok, () => say(first ? 'Das ist Mimis Zimmer! Für jede Übung bekommst du Käse. Mit Käse kannst du Sachen für Mimi kaufen.'
-      : R.cheese ? `Du hast ${R.cheese} Käse. Was kaufst du für Mimi?` : 'Übe fleißig, dann bekommst du Käse!'), 300);
+    const have = n => n === 1 ? 'Du hast ein Stück Käse.' : n <= 40 ? `Du hast ${n} Stück Käse.` : 'Du hast ganz viel Käse!';
+    later(tok, () => first ? say('Das ist Mimis Zimmer! Für jede Übung bekommst du Käse. Mit dem Käse kannst du Sachen für Mimi kaufen.')
+      : R.cheese ? say(have(R.cheese), 200, 'Was kaufst du für Mimi?') : say('Übe fleißig, dann bekommst du Käse!'), 300);
   }
 
   /* ── 모양 (한 번만 넣기) ── */

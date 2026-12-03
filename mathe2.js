@@ -227,7 +227,7 @@
     let covered = false, peeked = false;
     const opts = numOptsHTML(n, shuffle([n + 1, n - 1, n > 5 ? n - 5 : n + 5, n + 2, n - 2]), 1, 20);
     const p = ask(st, ctx, {
-      top: `<div class="m2-col"><div class="m2-flash">${picHTML}${COVER}</div><button class="btn m2-peek" hidden>${I.play} Nochmal sehen</button></div>`,
+      top: `<div class="m2-col"><div class="m2-flash">${picHTML}${COVER}</div><button class="btn m2-peek" hidden>${I.play} Noch einmal sehen</button></div>`,
       opts, cols: 4,
       speak: () => say(covered ? 'Wie viele Punkte waren es?' : 'Schau genau hin!'),
       onRight: () => { flash.classList.remove('covered'); peek.hidden = true; say(`${n}!`); }, wait: 1900,
@@ -259,7 +259,8 @@
       opts, cols: 3,
       speak: () => say(kind === 'vor' ? `Welche Zahl kommt vor ${n}?` : `Welche Zahl kommt nach ${n}?`),
       onRight: () => { const t = st.querySelectorAll('.m2-house')[kind === 'vor' ? 0 : 2].querySelector('.t'); t.textContent = ans; say(kind === 'vor' ? `Vor ${n} kommt ${ans}.` : `Nach ${n} kommt ${ans}.`); },
-      onWrong: x => say(x.v === trap ? (kind === 'vor' ? `${trap} kommt nach ${n}. Welche Zahl kommt davor?` : `${trap} kommt vor ${n}. Welche Zahl kommt danach?`) : (kind === 'vor' ? `Welche Zahl kommt direkt vor ${n}?` : `Welche Zahl kommt direkt nach ${n}?`)),
+      onWrong: x => x.v === trap ? say(kind === 'vor' ? `Nach ${n} kommt ${trap}.` : `Vor ${n} kommt ${trap}.`, 250, kind === 'vor' ? `Welche Zahl kommt vor ${n}?` : `Welche Zahl kommt nach ${n}?`)
+        : say(kind === 'vor' ? `Welche Zahl kommt direkt vor ${n}?` : `Welche Zahl kommt direkt nach ${n}?`),
       wait: 1900,
     });
     rec('zahlen', 'nb:' + kind, first); return first;
@@ -280,9 +281,9 @@
     const first = await ask(st, ctx, {
       top: `<div class="m2-col"><div class="m2-vg"><div class="m2-side">${side(a)}</div><div class="m2-slot">?</div><div class="m2-side">${side(b)}</div></div></div>`,
       opts, cols: 3,
-      speak: () => say(mode === 'zahl' ? `${a} und ${b}. Welches Zeichen passt?` : 'Wo ist mehr Käse? Welches Zeichen passt?'),
+      speak: () => say(mode === 'zahl' ? 'Vergleiche die Zahlen. Welches Zeichen passt?' : 'Wo liegt mehr Käse? Welches Zeichen passt?'),
       onRight: x => { const sl = st.querySelector('.m2-slot'); sl.textContent = x.s; sl.classList.add('full'); say(rel === '=' ? `${a} ist gleich ${b}.` : `${a} ist ${wordOf(rel)} ${b}.`); },
-      onWrong: () => say(mode === 'zahl' ? `${a} und ${b}. Die offene Seite zeigt zur größeren Zahl.` : 'Zähl den Käse auf beiden Seiten. Die offene Seite zeigt zu mehr.'),
+      onWrong: () => say(mode === 'zahl' ? (a === b ? 'Die beiden Zahlen sind gleich. Welches Zeichen passt?' : 'Die offene Seite zeigt immer zur größeren Zahl.') : a === b ? 'Zähl den Käse auf beiden Seiten. Ist es gleich viel?' : 'Zähl den Käse auf beiden Seiten. Die offene Seite zeigt dorthin, wo mehr ist.'),
       wait: 2300,
     });
     rec('zahlen', 'vg:' + mode, first); return first;
@@ -300,9 +301,9 @@
       <div class="m2-col"><div class="hint">Was fehlt?</div><div class="m2-pad">${Array.from({ length: R + 1 }, (_, i) => `<button class="opt" data-v="${i}"><span class="num">${i}</span></button>`).join('')}</div></div></div>`;
     const cells = [...st.querySelectorAll('.m2-cell.gap')];
     let cur = 0, first = true, lock = false;
-    const q = i => { const f = floors[i]; return f.gap === 0 ? `Wie viel und ${f.v[1]} sind ${R}?` : `${f.v[0]} und wie viel sind ${R}?`; };
+    const q = i => { const f = floors[i]; return f.gap === 0 ? `Welche Zahl und ${f.v[1]} sind zusammen ${R}?` : `${f.v[0]} und welche Zahl sind zusammen ${R}?`; };
     const select = i => { cur = i; cells.forEach((c, j) => c.classList.toggle('sel', j === i)); };
-    const speak = () => say(cur === 0 && !cells[0].classList.contains('done') ? `Das Zahlenhaus mit ${R} auf dem Dach. ${q(cur)}` : q(cur));
+    const speak = () => cur === 0 && !cells[0].classList.contains('done') ? say(`Das ist das Zahlenhaus mit der ${R} auf dem Dach.`, 250, q(cur)) : say(q(cur));
     ctx.spk(speak);
     cells.forEach((c, i) => c.onclick = () => { if (lock || c.classList.contains('done')) return; SFX.tap(); select(i); say(q(i)); });
     select(0); speak();
@@ -312,13 +313,14 @@
       if (v === f.v[f.gap]) {
         c.textContent = v; c.classList.add('done'); c.classList.remove('sel'); SFX.ok();
         const nx = cells.findIndex(x => !x.classList.contains('done'));
-        if (nx < 0) { lock = true; say(`${praise()} Das Zahlenhaus ist fertig.`); rec('rechnen', 'zh:' + R, first); later(tok, () => res(first), 1900); return; }
-        say(`${f.v[0]} und ${f.v[1]} sind ${R}.`);
+        if (nx < 0) { lock = true; say(praise(), 200, 'Das Zahlenhaus ist fertig.'); rec('rechnen', 'zh:' + R, first); later(tok, () => res(first), 2400); return; }
+        say(`${f.v[0]} und ${f.v[1]} sind zusammen ${R}.`);
         later(tok, () => { select(nx); }, 400);
       } else {
         first = false; lock = true; SFX.no(); b.classList.add('wrong'); c.classList.remove('bad'); void c.offsetWidth; c.classList.add('bad'); st.classList.add('think');
-        say(`${f.gap === 0 ? v + ' und ' + f.v[1] : f.v[0] + ' und ' + v} sind nicht ${R}.`);
-        later(tok, () => { b.classList.remove('wrong'); c.classList.remove('bad'); st.classList.remove('think'); lock = false; }, 1700);
+        const [x, y] = f.gap === 0 ? [v, f.v[1]] : [f.v[0], v];
+        say(`${x} und ${y} sind zusammen ${x + y}.`, 250, x + y > R ? 'Das ist zu viel.' : 'Das ist zu wenig.');
+        later(tok, () => { b.classList.remove('wrong'); c.classList.remove('bad'); st.classList.remove('think'); lock = false; }, 2400);
       }
     });
   }));
@@ -347,11 +349,11 @@
       opts, cols: 4, speak: () => say(sp),
       onRight: () => {
         const bx = st.querySelector('.m2-box'); bx.textContent = ans; bx.classList.add('full');
-        if (tausch) { st.querySelector('.m2-col').insertAdjacentHTML('beforeend', `<div class="m2-eq sm">Tauschaufgabe: ${b} + ${a} = ${ans}</div>`); say(`${praise()} ${a} plus ${b} ist ${ans}. Und ${b} plus ${a} ist auch ${ans}!`); }
+        if (tausch) { st.querySelector('.m2-col').insertAdjacentHTML('beforeend', `<div class="m2-eq sm">Tauschaufgabe: ${b} + ${a} = ${ans}</div>`); say(praise(), 200, `${a} plus ${b} ist ${ans}.`, 250, `Und ${b} plus ${a} ist auch ${ans}!`); }
         else say(op === 'plus' ? `${a} plus ${b} ist ${ans}.` : op === 'minus' ? `${a} minus ${b} ist ${ans}.` : `${a} plus ${ans} ist ${b}.`);
       },
-      onWrong: () => say(op === 'minus' ? `Die durchgestrichenen sind weg. Wie viele bleiben?` : op === 'luecke' ? `Zähl die leeren Kreise.` : `Zähl alle Punkte zusammen.`),
-      wait: tausch ? 3600 : 2000,
+      onWrong: () => say(op === 'minus' ? 'Die durchgestrichenen Punkte sind weg. Wie viele bleiben übrig?' : op === 'luecke' ? 'Zähl die leeren Kreise.' : 'Zähl alle Punkte zusammen.'),
+      wait: tausch ? 5200 : 2000,
     });
     rec('rechnen', 'pm:' + op, first); return first;
   });
@@ -423,23 +425,23 @@
           svg.querySelectorAll('.m2-pin').forEach(c => { const [x, y] = c.dataset.p.split(',').map(Number); c.classList.toggle('on', pts.some(p => p[0] === x && p[1] === y)); });
           extra.innerHTML = pts.length >= 3 && !closed ? `<circle class="m2-first" cx="${GP(pts[0][0])}" cy="${GP(pts[0][1])}" r="5"/>` : '';
         };
-        const sp = () => say(`Spanne ${INDEF[t]}. Tippe die Nägel nacheinander an. Zum Schluss tippe wieder auf den ersten Nagel.`);
+        const sp = () => say(`Spanne ${INDEF[t]}.`, 200, 'Tippe die Nägel nacheinander an. Tippe zum Schluss wieder auf den ersten Nagel.');
         ctx.spk(sp); sp();
         const reset = () => { pts = []; closed = false; board.classList.remove('bad', 'good'); draw(); };
         st.querySelector('.b-un').onclick = () => { if (lock) return; if (closed) closed = false; else pts.pop(); board.classList.remove('bad'); draw(); };
         st.querySelector('.b-new').onclick = () => { if (!lock) reset(); };
         const judge = () => {
           const k = geoClassify(pts);
-          if (k === t) { lock = true; board.classList.add('good'); SFX.ok(); say(`${praise()} Das ist ${INDEF[t]}.`); later(tok, () => res(f), 1900); return; }
+          if (k === t) { lock = true; board.classList.add('good'); SFX.ok(); say(praise(), 200, `Das ist ${SHAPES[t].ein}.`); later(tok, () => res(f), 2200); return; }
           f = false; lock = true; board.classList.add('bad'); SFX.no();
           let msg;
           if (k === 'quadrat' && t === 'rechteck') msg = 'Das ist ein Quadrat. Alle Seiten sind gleich lang. Ein Rechteck hat zwei lange und zwei kurze Seiten.';
           else if (k === 'rechteck' && t === 'quadrat') msg = 'Das ist ein Rechteck. Beim Quadrat sind alle vier Seiten gleich lang.';
           else if (k === 'dreieck') msg = 'Das ist ein Dreieck. Es hat nur drei Ecken.';
-          else if (k === 'quadrat' || k === 'rechteck') msg = `Das ist ${INDEF[k]}. Ein Dreieck hat drei Ecken.`;
-          else if (k === 'viereck') msg = 'Die Ecken sind schief. Versuch es nochmal.';
-          else msg = 'Das passt noch nicht. Versuch es nochmal.';
-          say(msg);
+          else if (k === 'quadrat' || k === 'rechteck') msg = [`Das ist ${SHAPES[k].ein}.`, 200, 'Ein Dreieck hat nur drei Ecken.'];
+          else if (k === 'viereck') msg = 'Die Ecken sind schief. Versuch es noch einmal.';
+          else msg = 'Das passt noch nicht. Versuch es noch einmal.';
+          say(...[].concat(msg));
           later(tok, () => { reset(); lock = false; }, 2600);
         };
         svg.addEventListener('click', e => {
