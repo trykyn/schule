@@ -32,12 +32,14 @@
 .de { --c: var(--de); --c-d: var(--de-d); --c-soft: var(--de-soft); }
 .ma { --c: var(--ma); --c-d: var(--ma-d); --c-soft: var(--ma-soft); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; color: var(--ink); overflow: hidden; }
+html, body { margin: 0; height: 100%; width: 100%; color: var(--ink); overflow: hidden; overscroll-behavior: none; }
+/* 아이패드 사파리: 화면이 옆으로 밀리지 않게 고정 */
+body { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
 body { font-family: Fredoka, "Avenir Next Rounded", "Avenir Next", system-ui, sans-serif; font-weight: 500;
   background: var(--bg) radial-gradient(#F1E2C6 1.3px, transparent 1.4px) 0 0 / 26px 26px;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
-#app { height: 100%; }
+#app { height: 100%; width: 100%; overflow: hidden; }
 .scr { height: 100%; display: flex; flex-direction: column; padding: calc(var(--safe-t) + 14px) 22px calc(var(--safe-b) + 14px); }
 .ko { font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; font-weight: 500; }
 .lt, .let, .biglet, .word, .tap .opt, .chip { font-family: Andika, sans-serif; }
@@ -86,7 +88,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 @keyframes bump { 40% { transform: scale(1.18); } }
 .gear { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #B9A88E; position: relative; }
 .gear svg { width: 26px; height: 26px; }
-.gear::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; border: 3px solid var(--sun); clip-path: inset(0 100% 0 0); }
+.gear::after { content: ''; position: absolute; top: 2px; right: 2px; bottom: 2px; left: 2px; border-radius: 50%; border: 3px solid var(--sun); clip-path: inset(0 100% 0 0); }
 .gear.hold::after { animation: hold .7s linear forwards; }
 @keyframes hold { to { clip-path: inset(0 0 0 0); } }
 
@@ -102,7 +104,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .stn .c svg { width: 40px; height: 40px; }
 .stn small { font-size: 12.5px; text-align: center; line-height: 1.1; color: var(--mute); }
 .stn.done .c { background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-d); }
-.stn.done .c::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 60% no-repeat; }
+.stn.done .c::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 60% no-repeat; }
 .stn.now .c { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
 .link { flex: 0 0 26px; height: 4px; margin-top: 33px; background: repeating-linear-gradient(90deg, #E6D3B3 0 6px, transparent 6px 11px); border-radius: 2px; }
@@ -186,8 +188,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 svg.gl { display: block; color: var(--ink); overflow: visible; }
 
 /* 날아가는 별 · 별 비 */
-.fly { position: fixed; z-index: 50; width: 46px; height: 46px; pointer-events: none; }
-.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+.fly { position: fixed; left: 0; top: 0; z-index: 50; width: 46px; height: 46px; pointer-events: none; }
+.confetti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; overflow: hidden; z-index: 40; }
 .confetti i { position: absolute; top: -40px; width: 18px; height: 18px; animation: fall 2.6s cubic-bezier(.3,.1,.6,1) forwards; }
 .confetti i svg { width: 100%; height: 100%; }
 @keyframes fall { to { transform: translate(var(--dx), 115vh) rotate(var(--r)); } }
@@ -268,10 +270,10 @@ svg.gl { display: block; color: var(--ink); overflow: visible; }
 .tally line { stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; }
 .tbig { padding: 26px 44px; background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 0 var(--shade); }
 .tpad { position: relative; background: var(--paper); border: 3px solid var(--line); border-radius: 20px; touch-action: none; overflow: hidden; }
-.tpad canvas { position: absolute; inset: 0; touch-action: none; }
+.tpad canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; touch-action: none; }
 .tpad svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .tpad.err { animation: shake .4s; border-color: var(--no); }
-.tpad .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #CDBB9E; font-size: 19px; pointer-events: none; }
+.tpad .ph { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; color: #CDBB9E; font-size: 19px; pointer-events: none; }
 .tmake { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(900px, 100%); }
 .tmake .tpad { width: 100%; height: 170px; box-shadow: 0 6px 0 var(--shade); }
 .trow { display: grid; grid-template-columns: 70px 1fr 64px; gap: 10px; align-items: center; }
@@ -500,8 +502,10 @@ const starRow = (n, of) => Array.from({ length: of }, (_, i) => i < n ? I.star :
 /* ───────── 화면 이동 ───────── */
 let NAV = 0;
 const cleanups = [];
+const unshift = () => { if (scrollX || scrollY) scrollTo(0, 0); document.documentElement.scrollLeft = document.body.scrollLeft = 0; };
+addEventListener('resize', unshift); addEventListener('orientationchange', () => setTimeout(unshift, 300));
 function go(fn, ...a) {
-  NAV++; hush();
+  NAV++; hush(); unshift();
   cleanups.splice(0).forEach(f => { try { f(); } catch (e) {} });
   fn(...a);
 }

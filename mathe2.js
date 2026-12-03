@@ -119,7 +119,7 @@
 .m2-col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .m2-flash { position: relative; padding: 18px 26px; background: var(--paper); border: 3px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 var(--shade); min-width: 240px; min-height: 170px; display: grid; place-items: center; }
 .m2-flash svg { max-width: min(78vw, 560px); }
-.m2-cover { position: absolute; inset: -3px; border-radius: 26px; background: var(--c-soft); border: 3px solid var(--c); display: grid; place-items: center; transform: scale(.6); opacity: 0; pointer-events: none; transition: transform .35s cubic-bezier(.2,1.5,.4,1), opacity .2s; }
+.m2-cover { position: absolute; top: -3px; right: -3px; bottom: -3px; left: -3px; border-radius: 26px; background: var(--c-soft); border: 3px solid var(--c); display: grid; place-items: center; transform: scale(.6); opacity: 0; pointer-events: none; transition: transform .35s cubic-bezier(.2,1.5,.4,1), opacity .2s; }
 .m2-cover svg { width: 160px; height: auto; }
 .m2-flash.covered .m2-cover { transform: none; opacity: 1; }
 .m2-peek { min-width: 220px; }
