@@ -391,7 +391,9 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 // 애플펜슬 모드: 펜만 그리기 (손바닥·손가락은 무시)
 const penOK = e => !S.pen || e.pointerType === 'pen';
 
-/* ───────── 소리 ───────── */
+/* ───────── 소리 ─────────
+   말: 미리 만든 독일어 녹음(voice/de.json + de-….bin ← tools/make-voices.js)을 먼저 쓰고,
+   녹음이 없는 문장만 기기 음성(speechSynthesis)으로 읽음. 말을 바꾸면 tools/make-voices.js 를 다시 돌리기 */
 const synth = window.speechSynthesis;
 let deVoice = null;
 const deVoices = () => synth ? synth.getVoices().filter(v => /^de/i.test(v.lang)) : [];
@@ -402,7 +404,45 @@ function pickVoice() {
 }
 if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
 let sayTok = 0, readTok = 0;
-function speak1(t) {
+const VOICE = { clips: null, bin: null, buf: new Map(), src: null, miss: new Set() };
+if (location.protocol !== 'file:') (async () => {
+  try {
+    const j = await (await fetch('voice/de.json')).json();
+    VOICE.bin = await (await fetch('voice/' + j.bin)).arrayBuffer();
+    VOICE.clips = j.clips;
+  } catch (e) {}
+})();
+// 문장의 녹음을 풀어서 돌려줌 (없으면 null)
+function clipBuf(t) {
+  const r = VOICE.clips && VOICE.clips[t], c = r && ac();
+  if (!c) return null;
+  let p = VOICE.buf.get(t);
+  if (!p) {
+    p = new Promise((res, rej) => c.decodeAudioData(VOICE.bin.slice(r[0], r[0] + r[1]), res, rej)).catch(() => null);
+    VOICE.buf.set(t, p);
+    if (VOICE.buf.size > 200) VOICE.buf.delete(VOICE.buf.keys().next().value);
+  }
+  return p;
+}
+function playClip(buf) {
+  return new Promise(res => {
+    const c = ac(), s = c.createBufferSource();
+    const rate = Math.max(.75, Math.min(1.2, S.rate / .9));   // 부모 화면의 빠르기 (.9 = 녹음 그대로)
+    s.buffer = buf; s.playbackRate.value = rate; s.connect(c.destination);
+    let done = false; const fin = () => { if (done) return; done = true; if (VOICE.src === s) VOICE.src = null; res(); };
+    s.onended = fin; setTimeout(fin, buf.duration / rate * 1000 + 400);
+    VOICE.src = s; s.start();
+  });
+}
+function stopClip() { const s = VOICE.src; VOICE.src = null; if (s) { try { s.stop(); } catch (e) {} } }
+async function speak1(t, live) {
+  const p = clipBuf(t), buf = p && await p;
+  if (!live()) return;
+  if (buf) return playClip(buf);
+  if (VOICE.clips && !VOICE.miss.has(t)) { VOICE.miss.add(t); console.warn('[voice] keine Aufnahme:', t); }
+  return speakSys(t);
+}
+function speakSys(t) {
   return new Promise(res => {
     if (!synth) return res();
     const u = new SpeechSynthesisUtterance(t);
@@ -415,13 +455,14 @@ function speak1(t) {
 // say('Maus', 300, 'Womit fängt Maus an?') : 글은 말하고 숫자는 쉬기
 async function say(...parts) {
   const tok = ++sayTok;
+  stopClip();
   if (synth && (synth.speaking || synth.pending)) { synth.cancel(); await sleep(60); }
   for (const p of parts) {
     if (tok !== sayTok) return;
-    if (typeof p === 'number') await sleep(p); else await speak1(p);
+    if (typeof p === 'number') await sleep(p); else await speak1(p, () => tok === sayTok);
   }
 }
-function hush() { sayTok++; readTok++; if (synth) synth.cancel(); }
+function hush() { sayTok++; readTok++; stopClip(); if (synth) synth.cancel(); }
 // 질문을 말한 뒤 보기를 하나씩 읽으며 노랗게 표시
 async function sayOpts(intro, pairs) {
   const my = ++readTok;
@@ -433,7 +474,7 @@ async function sayOpts(intro, pairs) {
   }
 }
 let actx = null;
-const ac = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} return actx; };
+const ac = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); } } catch (e) {} return actx; };
 function tone(f, dur, type = 'sine', at = 0, vol = .12, f2) {
   const c = ac(); if (!c) return;
   const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
@@ -576,13 +617,20 @@ const writeChars = () => { const o = []; S.learned.forEach(l => { if (C.GLYPHS[l
 const spoken = ch => /\d/.test(ch) ? `die ${ch}` : ch === ch.toLowerCase() ? `das kleine ${ch.toUpperCase()}` : `das große ${ch}`;
 const spokenQ = ch => /\d/.test(ch) ? `Welche ${ch}` : ch === ch.toLowerCase() ? `Welches kleine ${ch.toUpperCase()}` : `Welches große ${ch}`;
 const pic = e => `<span class="pic">${e}</span>`;
+// 비슷해 보이는 글자 이름 ('ein a'와 'ein A'는 소리가 같으니 klein/groß를 붙임)
+const likeName = c => /\d/.test(c) ? `eine ${c}` : c === c.toLowerCase() ? `ein kleines ${c.toUpperCase()}` : `ein großes ${c}`;
+// 'A, B und C'
+const und = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}` : a[0];
+// 그은 줄·쓴 글자 수 말하기 ('Das sind 1'은 틀린 독일어)
+const dasSind = (k, one = 'Strich') => k === 0 ? `Da ist noch kein ${one}.` : k === 1 ? `Das ist erst ein ${one}.` : `Das sind ${k}.`;
 
 /* ───────── 도형 ───────── */
 const SHAPES = {
-  kreis: { de: 'Kreis', acc: 'den Kreis', pl: 'Kreise', ecken: 0 },
-  dreieck: { de: 'Dreieck', acc: 'das Dreieck', pl: 'Dreiecke', ecken: 3 },
-  quadrat: { de: 'Quadrat', acc: 'das Quadrat', pl: 'Quadrate', ecken: 4 },
-  rechteck: { de: 'Rechteck', acc: 'das Rechteck', pl: 'Rechtecke', ecken: 4 },
+  // nom 주격 · acc 목적격 · ein 부정관사 · pl 복수 · dat 복수 여격 (bei den Kreisen)
+  kreis: { de: 'Kreis', nom: 'der Kreis', acc: 'den Kreis', ein: 'ein Kreis', pl: 'Kreise', dat: 'Kreisen', ecken: 0 },
+  dreieck: { de: 'Dreieck', nom: 'das Dreieck', acc: 'das Dreieck', ein: 'ein Dreieck', pl: 'Dreiecke', dat: 'Dreiecken', ecken: 3 },
+  quadrat: { de: 'Quadrat', nom: 'das Quadrat', acc: 'das Quadrat', ein: 'ein Quadrat', pl: 'Quadrate', dat: 'Quadraten', ecken: 4 },
+  rechteck: { de: 'Rechteck', nom: 'das Rechteck', acc: 'das Rechteck', ein: 'ein Rechteck', pl: 'Rechtecke', dat: 'Rechtecken', ecken: 4 },
 };
 const SHAPE_KEYS = Object.keys(SHAPES);
 const COLS = ['#E3735E', '#4A78BE', '#F2B400', '#57A06F', '#9B7BC4'];
@@ -628,7 +676,7 @@ const TOPICS = {
   reim: { de: 'Reimwörter', ko: '운이 맞는 낱말', g: 'de', acts: [['reim', 5]] },
   buchst: { de: 'Buchstaben', ko: '글자 알기·읽기', g: 'de', acts: [['lesen', 3], ['finden', 3], ['gross', 4]] },
   schreiben: { de: 'Schön schreiben', ko: '글씨 예쁘게', g: 'de', acts: [['schreiben', 2], ['zeile', 1]] },
-  silben: { de: 'Silben & Wörter', ko: '음절·받아쓰기', g: 'de', acts: [['silben', 4], ['silbenlesen', 3], ['diktat', 3]] },
+  silben: { de: 'Silben und Wörter', ko: '음절·받아쓰기', g: 'de', acts: [['silben', 4], ['silbenlesen', 3], ['diktat', 3]] },
   spiegel: { de: 'Spiegel-Buchstaben', ko: '거꾸로 쓰는 글자 (e, s…)', g: 'de', acts: [['spiegel', 5], ['bdpq', 5]] },
   ziffern: { de: 'Ziffern', ko: '숫자 쓰기·거꾸로 숫자', g: 'ma', acts: [['ziffern', 2], ['zspiegel', 5]] },
   formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3], ['muster', 5], ['geobrett', 3]] },
@@ -658,7 +706,7 @@ act('anlaut', 'anlaut', 'Anlaute', '첫소리 듣고 글자 고르기', 8, async
   } else {
     const ws = [[w, e], ...others.map(x => rnd(C.ANLAUT[x]))];
     const opts = shuffle(ws).map(([a, b]) => ({ html: pic(b), ok: a === w, w: a }));
-    first = await ask(st, ctx, { top: `<div class="biglet">${l.toUpperCase()}${l}</div>`, opts, cols: 3, speak: os => sayOpts(`Was fängt mit ${l.toUpperCase()} an?`, os.map(x => [x.w, x.el])), onRight: () => say(`${w}!`) });
+    first = await ask(st, ctx, { top: `<div class="biglet">${l.toUpperCase()}${l}</div>`, opts, cols: 3, speak: os => sayOpts(`Was fängt mit ${l.toUpperCase()} an?`, os.map(x => [x.w, x.el])), onRight: () => say(w) });
   }
   rec('anlaut', 'anl:' + l, first); return first;
 });
@@ -674,12 +722,12 @@ act('reim', 'reim', 'Reimwörter', '운이 맞는 낱말 찾기', 8, async (st, 
     const d1 = rnd(other()), d2s = other().filter(x => x[0] !== d1[0]);
     let d2 = rnd(d2s); while (C.REIME.findIndex(f => f.includes(d2)) === C.REIME.findIndex(f => f.includes(d1))) d2 = rnd(rnd(C.REIME.filter((_, i) => i !== fi)));
     const opts = shuffle([b, d1, d2]).map(([w, e]) => ({ html: pic(e), ok: w === b[0], w }));
-    first = await ask(st, ctx, { top: `<div class="bigpic">${a[1]}</div>`, opts, cols: 3, speak: os => sayOpts(`Was reimt sich auf ${a[0]}?`, os.map(x => [x.w, x.el])), onRight: () => say(`${a[0]}, ${b[0]}. Das reimt sich!`), wait: 2200 });
+    first = await ask(st, ctx, { top: `<div class="bigpic">${a[1]}</div>`, opts, cols: 3, speak: os => sayOpts(`Was reimt sich auf ${a[0]}?`, os.map(x => [x.w, x.el])), onRight: () => say(a[0], 250, b[0], 350, 'Das reimt sich!'), wait: 3000 });
   } else {
     const yes = Math.random() < .5, c = yes ? b : rnd(other());
     const opts = [{ html: I.yes + '<span class="nm">Ja</span>', ok: yes, cls: 'yn' }, { html: I.no + '<span class="nm">Nein</span>', ok: !yes, cls: 'yn' }];
     first = await ask(st, ctx, { top: `<div class="pair"><div class="bigpic">${a[1]}</div><span class="amp">+</span><div class="bigpic">${c[1]}</div></div>`, opts, cols: 2,
-      speak: () => say(`Reimen sich ${a[0]} und ${c[0]}?`), onRight: () => say(yes ? `Ja! ${a[0]}, ${c[0]}.` : `Stimmt. ${a[0]}, ${c[0]} reimt sich nicht.`), wait: 2200 });
+      speak: () => say(a[0], 300, c[0], 400, 'Reimt sich das?'), onRight: () => say(yes ? 'Ja!' : 'Stimmt!', 200, a[0], 250, c[0], 350, yes ? 'Das reimt sich!' : 'Das reimt sich nicht.'), wait: 3600 });
   }
   rec('reim', 'reim:' + fi, first); return first;
 });
@@ -709,7 +757,7 @@ act('finden', 'buchst', 'Buchstaben finden', '낱말 속 글자 찾기', 6, (st,
   const need = chars.filter(c => c.toLowerCase() === l).length;
   st.innerHTML = `<div class="q"><div class="biglet">${U}${l}</div></div><div class="tap">${chars.map((c, i) => `<button class="opt" data-i="${i}">${c}</button>`).join('')}</div><div class="hint">Tippe alle ${U} und ${l} an.</div>`;
   let got = 0, first = true, lock = false;
-  const speak = () => say(`Finde alle ${U} in ${w}.`);
+  const speak = () => say(`Finde alle ${U} in dem Wort:`, 200, w);
   ctx.spk(speak); speak();
   st.querySelectorAll('.tap .opt').forEach(b => b.addEventListener('click', () => {
     if (lock || b.classList.contains('found')) return;
@@ -748,7 +796,7 @@ async function mirrorRound(st, ctx, chars, topic) {
   let first;
   if (Math.random() < .55) {
     const opts = shuffle(['', 'mx', ...shuffle(vs.filter(v => v !== 'mx')).slice(0, 2)]).map(tf => ({ html: glyphSVG(ch, { tf, h: 110 }), ok: tf === '' }));
-    first = await ask(st, ctx, { top: '<div class="hint" style="font-size:24px">Welches ist richtig?</div>', opts, cols: opts.length, speak: () => say(`${spokenQ(ch)} ist richtig?`), onRight: () => say(praise()) });
+    first = await ask(st, ctx, { top: '<div class="hint" style="font-size:24px">Welches ist richtig herum?</div>', opts, cols: opts.length, speak: () => say(`${spokenQ(ch)} ist richtig herum?`), onRight: () => say(praise()) });
   } else {
     first = await new Promise(res => {
       const k = 2 + Math.floor(Math.random() * 2);
@@ -934,7 +982,7 @@ async function writeRound(st, ctx, ch, topic) {
   // 2) 혼자 쓰기
   pad = makePad(box, { mode: 'free', ch, onInk: () => { bDone.hidden = false; } });
   bClear.hidden = false; bDone.hidden = true;
-  const sp2 = () => say(`Jetzt alleine: ${spoken(ch)}. Schreib es auf die Linie.`);
+  const sp2 = () => say(`Jetzt alleine: ${spoken(ch)}. Schreib ${/\d/.test(ch) ? 'sie' : 'es'} auf die Linie.`);
   ctx.spk(sp2); sp2();
   bShow.onclick = () => { pad.ghost(.5); bShow.disabled = true; setTimeout(() => { pad.ghost(0); bShow.disabled = false; }, 1600); ctx.hinted = true; };
   bClear.onclick = () => { pad.clear(); bDone.hidden = true; setFb(); };
@@ -947,13 +995,15 @@ async function writeRound(st, ctx, ch, topic) {
     if (j.shape === 'ok') {
       const p = j.place, onLine = p.base === 'ok' && p.size === 'ok';
       let tip = '';
-      if (p.base === 'low') tip = 'Unten genau auf die dicke Linie setzen.';
-      else if (p.base === 'high') tip = 'Setz es ganz unten auf die dicke Linie.';
+      const desc = C.GLYPHS[ch].y1 > 80;   // p, q: 아래 칸까지 내려가는 글자
+      if (p.base === 'low') tip = desc ? 'Schreib unten nur bis zur untersten Linie.' : 'Schreib unten nur bis zur dicken Linie.';
+      else if (p.base === 'high') tip = desc ? 'Der Strich geht bis ganz nach unten.' : 'Schreib unten bis genau auf die dicke Linie.';
       else if (p.size === 'big') tip = C.GLYPHS[ch].k === 'x' ? 'Ein bisschen kleiner: nur so hoch wie das gelbe Band.' : 'Ein bisschen kleiner.';
       else if (p.size === 'small') tip = C.GLYPHS[ch].k === 'x' ? 'Ein bisschen größer: so hoch wie das gelbe Band.' : 'Ein bisschen größer: bis ganz oben.';
       SFX.tada();
-      setFb('ok', `<div class="st">${starRow(onLine ? 2 : 1, 2)}</div><b>${praise()}</b>${tip ? `<span>${tip}</span>` : '<span>Schön auf der Linie!</span>'}`);
-      say(tip ? `${praise()} ${tip}` : `${praise()} Schön auf der Linie!`);
+      const pr = praise();
+      setFb('ok', `<div class="st">${starRow(onLine ? 2 : 1, 2)}</div><b>${pr}</b><span>${tip || 'Schön auf der Linie!'}</span>`);
+      say(pr, 200, tip || 'Schön auf der Linie!');
       if (onLine && first) bonusStar();
       result = first; pad.lock(true); bShow.disabled = bClear.disabled = bDone.disabled = true;
       await sleep(2600); break;
@@ -966,15 +1016,15 @@ async function writeRound(st, ctx, ch, topic) {
       await say('Ups, das ist spiegelverkehrt. Schau, so geht es.');
     } else {
       SFX.no();
-      const like = j.like && j.shape === 'bad' && j.like.toLowerCase() !== ch.toLowerCase() ? ` Das sieht aus wie ${/\d/.test(j.like) ? 'eine ' + j.like : 'ein ' + j.like}.` : '';
-      setFb('no', `<b>Nochmal!</b><div class="cmp"><div>${glyphSVG(ch, { h: 70 })}<br>so</div></div>`);
-      await say(j.shape === 'empty' ? `Schreib ${spoken(ch)}.` : `Hmm, schau nochmal genau.${like}`);
+      const like = j.like && j.shape === 'bad' && j.like.toLowerCase() !== ch.toLowerCase() ? [200, `Das sieht aus wie ${likeName(j.like)}.`] : [];
+      setFb('no', `<b>Noch einmal!</b><div class="cmp"><div>${glyphSVG(ch, { h: 70 })}<br>so</div></div>`);
+      await say(j.shape === 'empty' ? `Schreib ${spoken(ch)}.` : 'Schau noch einmal genau hin.', ...like);
     }
     if (!alive(tok)) return null;
     if (tries >= 3) { setFb('no', '<b>Schau zu!</b>'); pad.clear(); await showModel(pad, ch); result = false; await sleep(400); break; }
     pad.clear(); await showModel(pad, ch); bDone.hidden = true;
     if (!alive(tok)) return null;
-    say('Versuch es nochmal.');
+    say('Versuch es noch einmal.');
   }
   rec(topic, 'w:' + ch, result);
   return result;
@@ -998,15 +1048,15 @@ act('formen', 'formen', 'Formen erkennen', '도형 이름·모서리', 8, async 
   let first;
   if (kind === 'find') {
     const opts = shuffle(SHAPE_KEYS).map(x => ({ html: shapeSVG(x), ok: x === t, t: x }));
-    first = await ask(st, ctx, { opts, cols: 4, speak: () => say(`Tippe auf ${S0.acc}.`), onRight: () => say(t === 'quadrat' ? 'Richtig! Alle vier Seiten sind gleich lang.' : t === 'rechteck' ? 'Richtig! Zwei lange und zwei kurze Seiten.' : `${praise()} ${S0.de}.`),
-      onWrong: x => say(`Das ist ${SHAPES[x.t].acc.replace(/^den /, 'ein ').replace(/^das /, 'ein ')}. Tippe auf ${S0.acc}.`), wait: 2000 });
+    first = await ask(st, ctx, { opts, cols: 4, speak: () => say(`Tippe auf ${S0.acc}.`), onRight: () => t === 'quadrat' ? say('Richtig! Alle vier Seiten sind gleich lang.') : t === 'rechteck' ? say('Richtig! Zwei lange und zwei kurze Seiten.') : say(praise(), 200, `Das ist ${S0.ein}.`),
+      onWrong: x => say(`Das ist ${SHAPES[x.t].ein}.`, 250, `Tippe auf ${S0.acc}.`), wait: 2000 });
   } else if (kind === 'name') {
     const opts = SHAPE_KEYS.map(x => ({ html: `<span class="nm">${SHAPES[x].de}</span>`, ok: x === t, w: SHAPES[x].de }));
     first = await ask(st, ctx, { top: shapeSVG(t).replace('class="sh"', 'class="sh" style="width:190px;height:190px"'), opts, cols: 4, speak: os => sayOpts('Wie heißt diese Form?', os.map(x => [x.w, x.el])), onRight: () => say(S0.de) });
   } else if (kind === 'ecken') {
     const nums = t === 'kreis' ? [0, 1, 3, 4] : shuffle([...new Set([S0.ecken, 3, 4, 5, 0, 2])].filter(n => n !== S0.ecken)).slice(0, 3).concat(S0.ecken).sort((a, b) => a - b);
     const opts = nums.map(n => ({ html: `<span class="num">${n}</span>`, ok: n === S0.ecken }));
-    first = await ask(st, ctx, { top: shapeSVG(t).replace('class="sh"', 'class="sh" style="width:190px;height:190px"'), opts, cols: 4, speak: () => say(`Wie viele Ecken hat ${S0.acc}?`),
+    first = await ask(st, ctx, { top: shapeSVG(t).replace('class="sh"', 'class="sh" style="width:190px;height:190px"'), opts, cols: 4, speak: () => say(`Wie viele Ecken hat ${S0.nom}?`),
       onRight: () => say(S0.ecken ? `${S0.ecken} Ecken!` : 'Ein Kreis hat keine Ecken!'), wait: 1800 });
   } else {
     first = await new Promise(res => {
@@ -1019,8 +1069,8 @@ act('formen', 'formen', 'Formen erkennen', '도형 이름·모서리', 8, async 
       st.querySelectorAll('.grid8 .opt').forEach(b => b.addEventListener('click', () => {
         if (lock || b.classList.contains('found')) return;
         const x = items[+b.dataset.i];
-        if (x === t) { b.classList.add('found'); SFX.tap(); if (++got === k) { lock = true; SFX.ok(); say(`${praise()} ${k} ${S0.pl}.`); later(ctx.tok, () => res(f), 1600); } }
-        else { f = false; lock = true; b.classList.add('wrong'); SFX.no(); say(`Das ist ${SHAPES[x].acc.replace('den', 'ein').replace('das', 'ein')}.`); st.classList.add('think'); later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1800); }
+        if (x === t) { b.classList.add('found'); SFX.tap(); if (++got === k) { lock = true; SFX.ok(); say(praise(), 200, `${k} ${S0.pl}!`); later(ctx.tok, () => res(f), 2000); } }
+        else { f = false; lock = true; b.classList.add('wrong'); SFX.no(); say(`Das ist ${SHAPES[x].ein}.`); st.classList.add('think'); later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1800); }
       }));
     });
   }
@@ -1043,7 +1093,7 @@ act('fzaehlen', 'formen', 'Formen zählen', '그림 속 도형 세기', 5, async
   const opts = nums.map(n => ({ html: `<span class="num">${n}</span>`, ok: n === k }));
   const first = await ask(st, ctx, {
     top: `<svg class="scene" viewBox="0 0 412 272">${g}</svg>`, opts, cols: 4,
-    speak: () => say(`Wie viele ${S0.pl} siehst du?`), onRight: () => say(`${k} ${k === 1 ? S0.de : S0.pl}!`), wait: 1800,
+    speak: () => say(`Wie viele ${S0.pl} siehst du?`), onRight: () => say(k === 1 ? `Ein ${S0.de}!` : `${k} ${S0.pl}!`), wait: 1800,
   });
   rec('formen', 'fz:' + t, first); return first;
 });
@@ -1059,7 +1109,7 @@ act('strichlesen', 'strich', 'Strichliste lesen', '줄 긋기 세기', 6, async 
   const first = await ask(st, ctx, {
     top: `<div class="tbig">${tallySVG(n, 90)}</div>`, opts, cols: 4,
     speak: () => say('Wie viele Striche sind das?'), onRight: () => say(`${n}!`),
-    onWrong: () => say('Tipp: Ein Bündel mit dem schrägen Strich sind fünf.'),
+    onWrong: () => say('Tipp: Ein Bündel mit einem schrägen Strich sind immer fünf.'),
   });
   rec('strich', 'tl:' + band, first); return first;
 });
@@ -1088,8 +1138,8 @@ function tallyPad(host, o = {}) {
     const k = C.tallyKind(ink); ink = null; drawInk();
     if (!k) return;
     const inGroup = marks % 5;
-    if (k === 'v') { if (inGroup === 4) return err('Halt! Der fünfte Strich geht schräg durch die vier.'); }
-    else if (inGroup !== 4) return err(inGroup === 0 ? 'Fang mit Strichen von oben nach unten an.' : 'Erst vier Striche nach unten. Der fünfte geht schräg!');
+    if (k === 'v') { if (inGroup === 4) return err('Halt! Der fünfte Strich geht schräg über die anderen vier.'); }
+    else if (inGroup !== 4) return err(inGroup === 0 ? 'Zieh zuerst Striche von oben nach unten.' : 'Zuerst vier Striche von oben nach unten. Erst der fünfte geht schräg!');
     marks++; SFX.tap(); render();
   });
   cv.addEventListener('pointercancel', () => { pid = null; ink = null; drawInk(); });
@@ -1105,17 +1155,18 @@ act('strichmalen', 'strich', 'Strichliste malen', '숫자만큼 줄 긋기', 4, 
   st.innerHTML = `<div class="tmake"><div class="biglet">${n}</div><div class="padw"></div><div class="rowbtns"><button class="btn b-un" style="min-width:160px">${I.undo} Zurück</button><button class="btn main b-ok" style="min-width:200px">${I.check} Fertig</button></div></div>`;
   let first = true;
   const pad = tallyPad(st.querySelector('.padw'), { h: 96, ph: 'Hier mit dem Finger Striche ziehen', onErr: () => { first = false; } });
-  const sp = () => say(`Mach eine Strichliste für ${n}.`); ctx.spk(sp); sp();
+  const sp = () => say(`Mach eine Strichliste für die Zahl ${n}.`); ctx.spk(sp); sp();
   st.querySelector('.b-un').onclick = () => pad.undo();
   st.querySelector('.b-ok').onclick = () => {
-    if (pad.n === n) { pad.lock(true); SFX.ok(); say(`${praise()} ${n} Striche.`); rec('strich', 'tm:' + (n > 9 ? 'gross' : n > 5 ? 'mittel' : 'klein'), first); later(ctx.tok, () => res(first), 1600); }
-    else { first = false; SFX.no(); say(pad.n < n ? `Das sind ${pad.n}. Es fehlen noch Striche.` : `Das sind ${pad.n}. Das ist zu viel.`); }
+    if (pad.n === n) { pad.lock(true); SFX.ok(); say(praise(), 200, `${n} Striche.`); rec('strich', 'tm:' + (n > 9 ? 'gross' : n > 5 ? 'mittel' : 'klein'), first); later(ctx.tok, () => res(first), 1600); }
+    else { first = false; SFX.no(); say(dasSind(pad.n), 250, pad.n < n ? 'Es fehlen noch Striche.' : 'Das sind zu viele.'); }
   };
 }));
 
 /* Mathe ─ Zählen und Strichliste machen */
-const ITEMS = [['🍎', 'Äpfel'], ['🍌', 'Bananen'], ['🍐', 'Birnen'], ['🐞', 'Käfer'], ['🐟', 'Fische'], ['⭐', 'Sterne'], ['🌸', 'Blumen'], ['🚗', 'Autos']];
-act('strichzaehlen', 'strich', 'Zählen + Strichliste', '세어서 줄 긋기 표 만들기', 2, (st, ctx) => new Promise(res => {
+// [그림, 복수, 복수 여격 (bei den Äpfeln)]
+const ITEMS = [['🍎', 'Äpfel', 'Äpfeln'], ['🍌', 'Bananen', 'Bananen'], ['🍐', 'Birnen', 'Birnen'], ['🐞', 'Käfer', 'Käfern'], ['🐟', 'Fische', 'Fischen'], ['⭐', 'Sterne', 'Sternen'], ['🌸', 'Blumen', 'Blumen'], ['🚗', 'Autos', 'Autos']];
+act('strichzaehlen', 'strich', 'Zählen und Strichliste', '세어서 줄 긋기 표 만들기', 2, (st, ctx) => new Promise(res => {
   const kinds = shuffle(ITEMS).slice(0, Math.random() < .5 ? 2 : 3);
   const counts = kinds.map(() => 2 + Math.floor(Math.random() * 8));
   const all = shuffle(kinds.flatMap((k, i) => Array(counts[i]).fill(i)));
@@ -1142,12 +1193,12 @@ act('strichzaehlen', 'strich', 'Zählen + Strichliste', '세어서 줄 긋기 �
     checks++;
     let allOk = true;
     pads.forEach((p, i) => { const row = st.querySelector(`.trow[data-r="${i}"]`), ok = p.n === counts[i]; row.classList.toggle('good', ok); row.classList.toggle('bad', !ok); if (!ok) allOk = false; });
-    if (allOk) { SFX.tada(); say(praise() + ' Alles richtig gezählt!'); pads.forEach(p => p.lock(true)); rec('strich', 'tz', first); later(ctx.tok, () => res(first), 2000); }
+    if (allOk) { SFX.tada(); say(praise(), 200, 'Alles richtig gezählt!'); pads.forEach(p => p.lock(true)); rec('strich', 'tz', first); later(ctx.tok, () => res(first), 2000); }
     else {
       first = false; SFX.no();
-      const bad = kinds.filter((k, i) => pads[i].n !== counts[i]);
+      const bad = kinds.filter((k, i) => pads[i].n !== counts[i]).sort((x, y) => ITEMS.indexOf(x) - ITEMS.indexOf(y));
       if (checks >= 3) bad.forEach(k => { const i = kinds.indexOf(k); st.querySelector(`.trow[data-r="${i}"] .em`).insertAdjacentHTML('beforeend', `<div style="font-size:16px;font-weight:700">${counts[i]}</div>`); });
-      say(`Bei den ${bad.map(k => k[1]).join(' und ')} stimmt es noch nicht. Zähl nochmal!`);
+      say(`Bei den ${und(bad.map(k => k[2]))} stimmt es noch nicht.`, 200, 'Zähl noch einmal!');
     }
   };
 }));
@@ -1247,7 +1298,7 @@ act('formbild', 'formen', 'Formen-Bild', '도형 색칠하고 줄 긋기로 세�
       firstColor = false;
       const qr = wrong.some(i => tOf[i] === 'quadrat' || tOf[i] === 'rechteck');
       wrong.forEach(i => { gs[i].classList.add('bad'); filled[i] = null; gs[i].querySelector('.f').setAttribute('fill', '#fff'); });
-      say(qr ? 'Schau nochmal genau! Ein Quadrat hat vier gleich lange Seiten. Ein Rechteck ist länger.' : 'Schau nochmal genau, welche Form das ist.');
+      say(qr ? 'Schau noch einmal genau hin! Beim Quadrat sind alle vier Seiten gleich lang. Beim Rechteck sind zwei Seiten länger.' : 'Schau noch einmal genau hin, welche Form das ist.');
     } else {
       empty.forEach(i => { gs[i].classList.remove('miss'); void gs[i].getBoundingClientRect(); gs[i].classList.add('miss'); });
       say(`Da ${empty.length === 1 ? 'fehlt noch eine Form' : 'fehlen noch ' + empty.length + ' Formen'}.`);
@@ -1272,11 +1323,11 @@ act('formbild', 'formen', 'Formen-Bild', '도형 색칠하고 줄 긋기로 세�
       checks++;
       let ok = true;
       pads.forEach((p, i) => { const row = panel.querySelector(`.trow[data-r="${i}"]`), good = p.n === counts[i]; row.classList.toggle('good', good); row.classList.toggle('bad', !good); if (!good) ok = false; });
-      if (ok) { SFX.tada(); confetti(40); say(`${praise()} Alles richtig gezählt!`); pads.forEach(p => p.lock(true)); rec('strich', 'bild:zaehlen', firstCount); later(tok, () => res(firstColor && firstCount), 2600); return; }
+      if (ok) { SFX.tada(); confetti(40); say(praise(), 200, 'Alles richtig gezählt!'); pads.forEach(p => p.lock(true)); rec('strich', 'bild:zaehlen', firstCount); later(tok, () => res(firstColor && firstCount), 2600); return; }
       firstCount = false; SFX.no();
       const bad = types.filter((t, i) => pads[i].n !== counts[i]);
       if (checks >= 3) bad.forEach(t => { const i = types.indexOf(t); const em = panel.querySelector(`.trow[data-r="${i}"] .em`); if (!em.querySelector('.ans')) em.insertAdjacentHTML('beforeend', `<div class="ans">${counts[i]}</div>`); });
-      say(`Bei den ${bad.map(t => SHAPES[t].pl).join(' und ')} stimmt es noch nicht. Zähl nochmal!`);
+      say(`Bei den ${und(bad.map(t => SHAPES[t].dat))} stimmt es noch nicht.`, 200, 'Zähl noch einmal!');
     };
   }
 }));
@@ -1482,7 +1533,7 @@ function result(A, good, n, from) {
     <h2>${stars === 3 ? 'Super gemacht!' : stars === 2 ? 'Gut gemacht!' : 'Weiter üben!'}</h2>
     <p>${good} von ${n} beim ersten Mal richtig</p>
     ${ch && typeof cheeseHTML === 'function' ? cheeseHTML(ch) : ''}
-    <div class="rowbtns"><button class="btn b-again">${I.undo} Nochmal</button><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
+    <div class="rowbtns"><button class="btn b-again">${I.undo} Noch einmal</button><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
   SFX.tada(); if (stars >= 2) confetti(stars === 3 ? 60 : 30);
   later(tok, () => say(stars === 3 ? 'Super gemacht, Davin!' : stars === 2 ? 'Gut gemacht, Davin!' : 'Du übst toll. Weiter so!'), 300);
   app.querySelector('.b-again').onclick = () => go(runAct, A.id, null, null, null, from);
@@ -1503,11 +1554,11 @@ function dailyDone() {
   const fresh = !L.day; L.day = 1; if (fresh) { S.stars += 5; if (typeof addCheese === 'function') addCheese(3); } save();
   const tok = NAV, s = streak();
   app.innerHTML = `<div class="scr"><main class="stage res">
-    ${mimiSVG()}<div class="big">${I.star}${I.star}${I.star}</div><h2>Heute geschafft!</h2>
+    ${mimiSVG()}<div class="big">${I.star}${I.star}${I.star}</div><h2>Für heute geschafft!</h2>
     <p>${fresh ? '+5 Sterne · ' : ''}${s > 1 ? s + ' Tage hintereinander!' : 'Bis morgen!'}</p>
     ${fresh && typeof cheeseHTML === 'function' ? cheeseHTML(3) : ''}
     <div class="rowbtns"><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
-  SFX.tada(); confetti(80); later(tok, () => say('Toll, Davin! Heute geschafft!'), 300);
+  SFX.tada(); confetti(80); later(tok, () => say('Toll, Davin! Für heute geschafft!'), 300);
   app.querySelector('.b-home').onclick = () => go(home);
 }
 
@@ -1600,7 +1651,7 @@ function parent() {
       <section class="card"><h2>이번 주 리포트</h2><p class="d">지난 7일 · 오른쪽은 그 전 7일</p>${reportHTML()}
         <h2 style="font-size:15px;margin-top:14px">자주 틀린 것</h2><p class="d">맞히면 조금씩 줄어들어요. 별 ${S.stars}개${S.room ? ` · 치즈 ${S.room.cheese}개` : ''}</p>
         <div class="mis">${miss.length ? miss.map(([k, v]) => `<span>${esc(ITEM_KO(k))} · ${Math.ceil(v)}</span>`).join('') : '<span style="background:var(--soft)">아직 없음</span>'}</div></section>
-      <section class="card"><h2>소리</h2><p class="d">아이패드의 독일어 음성으로 읽어 줘요. (설정 › 손쉬운 사용 › 읽기 및 말하기 › 음성 › 독일어에서 향상된 음성을 받으면 더 자연스러워요)</p>
+      <section class="card"><h2>소리</h2><p class="d">앱에 들어 있는 독일어 녹음(신경망 음성 Thorsten)으로 읽어 줘요. 녹음이 없는 문장만 아이패드 음성으로 읽어요. 아래 ‘목소리’는 그때 쓰는 아이패드 음성이에요.</p>
         <div class="tg"><div class="n"><b>빠르기</b></div><input type="range" class="rate" min=".6" max="1.1" step=".05" value="${S.rate}"><button class="pbtn test">들어 보기</button></div>
         <div class="tg"><div class="n"><b>목소리</b></div><select class="voice"><option value="">자동</option>${voices.map(v => `<option ${v.name === S.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></section>
       <section class="card"><h2>쓰기</h2>
@@ -1622,7 +1673,7 @@ function parent() {
   q('.imp').onchange = e => { const f0 = e.target.files[0]; if (f0) importBackup(f0); e.target.value = ''; };
   q('.newplan').onclick = () => { S.day = null; save(); dayState(); alert('오늘의 복습을 새로 골랐어요.'); };
   q('.rate').oninput = e => { S.rate = +e.target.value; save(); };
-  q('.test').onclick = () => say('Hallo Davin! Womit fängt Maus an?');
+  q('.test').onclick = () => say('Hallo Davin!', 200, 'Womit fängt Maus an?');
   q('.voice').onchange = e => { S.voice = e.target.value; save(); pickVoice(); say('Hallo Davin!'); };
   q('.reset').onclick = () => { if (confirm('별과 기록을 모두 지울까요? 되돌릴 수 없어요.')) { Object.assign(S, { stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {} }); save(); re(); } };
 }

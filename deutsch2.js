@@ -42,7 +42,8 @@
   .d2-bd .gl { color: var(--ink); }
   </style>`);
 
-  const sylSpeech = syl => syl.flatMap((s, i) => i ? [300, s] : [s]);
+  // 음절로 끊어 말하기: 'Ba, na, ne' 를 한 번에 (녹음은 tools/voice-lines.js 의 SYL)
+  const sylSpeech = syl => [syl.join(', ')];
   const sylHTML = raw => C.sylOf(raw).map((s, i) => `<span class="d2-syl d2-s${i % 2}">${esc(s)}</span>`).join('');
   const SYL = {}; C.SILBEN.forEach(([w]) => SYL[C.wordOf(w)] = w);   // 낱말 → 음절로 나눈 것
   const arcsHTML = k => `<span class="d2-arcs">${'<i></i>'.repeat(k)}</span>`;
@@ -100,12 +101,12 @@
       const opts = shuffle(BDPQ).map(x => ({ html: glyphSVG(x, { h: 100 }), ok: x === ch }));
       first = await ask(st, ctx, { top: `<div class="biglet">${ch.toUpperCase()}</div>`, opts, cols: 4,
         speak: () => say(`Wo ist das kleine ${ch.toUpperCase()}?`), onRight: () => say(praise()),
-        onWrong: () => say(`Schau genau: Ist der Bauch rechts oder links? Geht der Strich nach oben oder nach unten? Wo ist das kleine ${ch.toUpperCase()}?`) });
+        onWrong: () => say('Schau genau hin: Ist der Bauch rechts oder links? Geht der Strich nach oben oder nach unten?', 300, `Wo ist das kleine ${ch.toUpperCase()}?`) });
     } else if (kind === 'anlaut') {
       const [w, e] = rnd(C.ANLAUT[ch]);
       const opts = shuffle(BDPQ.filter(x => x !== 'q' || ch === 'q')).map(x => ({ html: glyphSVG(x, { h: 100 }), ok: x === ch }));
       first = await ask(st, ctx, { top: `<div class="bigpic">${e}</div>`, opts, cols: opts.length,
-        speak: () => say(w, 350, `Womit fängt ${w} an?`), onRight: () => say(`${w}. ${ch.toUpperCase()}!`), wait: 1800 });
+        speak: () => say(w, 350, `Womit fängt ${w} an?`), onRight: () => say(w, 250, `${w} fängt mit ${ch.toUpperCase()} an.`), wait: 2800 });
     } else {
       first = await new Promise(res => {
         const k = 2 + Math.floor(Math.random() * 2);
@@ -117,7 +118,7 @@
           if (lock || b.classList.contains('found')) return;
           const x = items[+b.dataset.i];
           if (x === ch) { b.classList.add('found'); SFX.tap(); if (++got === k) { lock = true; SFX.ok(); later(ctx.tok, () => res(f), 1200); } }
-          else { f = false; lock = true; b.classList.add('wrong'); SFX.no(); say(`Das ist ein ${x.toUpperCase()}.`); st.classList.add('think'); later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1600); }
+          else { f = false; lock = true; b.classList.add('wrong'); SFX.no(); say(`Das ist ein kleines ${x.toUpperCase()}.`); st.classList.add('think'); later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1600); }
         }));
       });
     }
@@ -138,7 +139,7 @@
       const opts = [1, 2, 3, 4].map(k => ({ html: `<span class="num">${k}</span>${arcsHTML(k)}`, ok: k === n }));
       ask(st, ctx, { top: `<div class="bigpic">${e}</div>`, opts, cols: 4,
         speak: () => say(w, 350, 'Wie viele Silben hörst du? Klatsch mit!'),
-        onRight: () => { const q = st.querySelector('.q'); q.insertAdjacentHTML('beforeend', `<div class="d2-bows">${showSyl()}</div>`); say(...sylSpeech(syl), 400, `${n} ${n === 1 ? 'Silbe' : 'Silben'}!`); },
+        onRight: () => { const q = st.querySelector('.q'); q.insertAdjacentHTML('beforeend', `<div class="d2-bows">${showSyl()}</div>`); say(...sylSpeech(syl), 400, n === 1 ? 'Eine Silbe!' : `${n} Silben!`); },
         onWrong: () => say('Sprich langsam mit:', 200, ...sylSpeech(syl)), wait: 2600 }).then(done);
       return;
     }
@@ -174,8 +175,8 @@
         later(tok, () => done(false), 3600);
         return;
       }
-      say(taps < n ? 'Das war zu wenig.' : 'Das war zu viel.', 300, 'Hör genau:', 200, ...sylSpeech(syl), 400, 'Klatsch nochmal!');
-      later(tok, () => { taps = 0; draw(); lock = false; }, 1200);
+      say(taps < n ? 'Du hast zu wenig geklatscht.' : 'Du hast zu oft geklatscht.', 300, 'Hör genau hin:', 200, ...sylSpeech(syl), 400, 'Klatsch noch einmal!');
+      later(tok, () => { taps = 0; draw(); lock = false; }, 1600);
     };
   }));
 
@@ -211,7 +212,7 @@
     if (dis.length < 2) dis = shuffle('mnatielros'.split('').filter(l => !low.has(l)));
     const tiles = shuffle([...L, ...dis.slice(0, 2)]);
     st.innerHTML = `<div class="d2-dik">
-      <div class="d2-head"><div class="bigpic">${e}</div><button class="d2-hear chunky" aria-label="nochmal hören">${I.spk}</button></div>
+      <div class="d2-head"><div class="bigpic">${e}</div><button class="d2-hear chunky" aria-label="noch einmal hören">${I.spk}</button></div>
       <div class="d2-slots">${L.map((_, i) => `<span class="d2-slot ${i ? '' : 'cur'}"></span>`).join('')}</div>
       <div class="d2-tiles">${tiles.map((t, i) => `<button class="opt d2-tile" data-i="${i}">${esc(t)}</button>`).join('')}</div></div>`;
     const slots = [...st.querySelectorAll('.d2-slot')], tb = [...st.querySelectorAll('.d2-tile')];
@@ -236,7 +237,7 @@
       first = false; missHere++; SFX.no();
       b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
       setTimeout(() => b.classList.remove('wrong'), 450);
-      if (t.toLowerCase() === L[pos].toLowerCase()) say(pos === 0 ? 'Am Anfang schreibt man groß!' : 'Hier klein.');
+      if (t.toLowerCase() === L[pos].toLowerCase()) say(pos === 0 ? 'Am Anfang schreibt man groß!' : 'Hier schreibt man klein.');
       else if (missHere >= 2) { const c = tb.find(x => !x.classList.contains('used') && tiles[+x.dataset.i] === L[pos]); if (c) c.classList.add('pulse'); slow(); }
       else slow();
     }));
@@ -344,7 +345,7 @@
     const bShow = st.querySelector('.b-show'), bClear = st.querySelector('.b-clear'), bDone = st.querySelector('.b-done');
     const setFb = (cls, html) => { fb.className = 'fb ' + (cls || ''); fb.innerHTML = html || ''; };
     const pad = linePad(box, { ch, reps, onInk: () => { bDone.hidden = false; } });
-    const sp = () => say(`Schreib ${spoken(ch)} ${zahl} mal auf die Linie. Alle gleich groß, mit gleich viel Platz.`);
+    const sp = () => say(`Schreib ${spoken(ch)} ${zahl}mal auf die Linie.`, 200, 'Alle gleich groß und mit gleich viel Abstand.');
     ctx.spk(sp); sp();
     bShow.onclick = () => { pad.ghost(.55); bShow.disabled = true; ctx.hinted = true; setTimeout(() => { pad.ghost(0); bShow.disabled = false; }, 1700); };
     bClear.onclick = () => { pad.clear(); bDone.hidden = true; setFb(); };
@@ -355,10 +356,11 @@
       const ls = pad.letters();
       if (ls.length < reps) {
         const wide = ls.some(l => l.x1 - l.x0 > g.w * 1.7 + 10);
-        say(wide ? 'Lass ein bisschen Platz zwischen den Buchstaben.' : `Schreib ${zahl} ${ch === ch.toLowerCase() ? 'kleine' : 'große'} ${ch.toUpperCase()}. Es ${reps - ls.length === 1 ? 'fehlt noch eins' : 'fehlen noch ' + (reps - ls.length)}.`);
+        if (wide) say('Lass ein bisschen Platz zwischen den Buchstaben.');
+        else say(`Schreib ${zahl} ${ch === ch.toLowerCase() ? 'kleine' : 'große'} ${ch.toUpperCase()}.`, 200, reps - ls.length === 1 ? 'Es fehlt noch eins.' : `Es fehlen noch ${reps - ls.length}.`);
         continue;
       }
-      if (ls.length > reps) { say(`Das sind ${ls.length}. Nur ${zahl}, bitte. Lösch einen mit Löschen.`); continue; }
+      if (ls.length > reps) { say(dasSind(ls.length), 200, `Es sollen nur ${zahl} sein. Tippe auf Löschen und schreib die Zeile noch einmal.`); continue; }
       tries++;
       const js = ls.map(l => C.freeJudge(l.strokes, ch));
       const okAll = js.every(j => j.shape === 'ok');
@@ -366,15 +368,16 @@
       if (okAll) {
         // 고르게 썼나: 바닥줄, 크기, 같은 높이, 같은 간격
         const tips = [];
-        if (js.some(j => j.place.base !== 'ok')) tips.push('Setz alle unten auf die dicke Linie.');
+        if (js.some(j => j.place.base !== 'ok')) tips.push('Setz alle Buchstaben genau auf die dicke Linie.');
         const hs = js.map(j => j.place.bot - j.place.top);
         if (js.some(j => j.place.size !== 'ok') || Math.max(...hs) > Math.min(...hs) * 1.3 + 2) tips.push('Schreib alle gleich groß.');
         const gaps = ls.slice(1).map((l, i) => l.x0 - ls[i].x1);
-        if (gaps.length && (Math.min(...gaps) < 3 || Math.max(...gaps) > Math.min(...gaps) * 2.2 + 8)) tips.push('Mach gleich viel Platz zwischen den Buchstaben.');
+        if (gaps.length && (Math.min(...gaps) < 3 || Math.max(...gaps) > Math.min(...gaps) * 2.2 + 8)) tips.push('Lass zwischen den Buchstaben immer gleich viel Platz.');
         const neat = !tips.length;
         SFX.tada(); pad.lock(true); bShow.disabled = bClear.disabled = bDone.disabled = true;
-        setFb('ok', `<div class="st">${starRow(neat ? 2 : 1, 2)}</div><b>${praise()}</b><span>${neat ? 'Eine schöne, gleichmäßige Zeile!' : tips.join(' ')}</span>`);
-        say(neat ? `${praise()} Eine schöne Zeile!` : `${praise()} ${tips[0]}`);
+        const pr = praise();
+        setFb('ok', `<div class="st">${starRow(neat ? 2 : 1, 2)}</div><b>${pr}</b><span>${neat ? 'Eine schöne, gleichmäßige Zeile!' : tips.join(' ')}</span>`);
+        say(pr, 200, neat ? 'Eine schöne, gleichmäßige Zeile!' : tips[0]);
         if (neat && first && !ctx.hinted) { bonusStar(); confetti(30); }
         result = first && !ctx.hinted;
         await sleep(2800); break;
@@ -384,14 +387,14 @@
       if (mir) rec('schreiben', 'sp:' + ch, false);
       SFX.no();
       const badLs = ls.filter((l, i) => js[i].shape !== 'ok');
-      setFb('no', `<b>${mir ? 'Spiegelverkehrt!' : 'Nochmal!'}</b><span>${badLs.length === 1 ? 'Ein Buchstabe ist rot.' : badLs.length + ' Buchstaben sind rot.'}</span><div class="cmp"><div>${glyphSVG(ch, { h: 70 })}<br>so</div></div>`);
-      await say(mir ? 'Ups, da ist einer spiegelverkehrt. Schau, so geht es.' : 'Die roten schreibst du nochmal. Schau genau.');
+      setFb('no', `<b>${mir ? 'Spiegelverkehrt!' : 'Noch einmal!'}</b><span>${badLs.length === 1 ? 'Ein Buchstabe ist rot.' : badLs.length + ' Buchstaben sind rot.'}</span><div class="cmp"><div>${glyphSVG(ch, { h: 70 })}<br>so</div></div>`);
+      await say(mir ? 'Ups, da ist einer spiegelverkehrt. Schau, so geht es.' : 'Die roten schreibst du noch einmal. Schau genau hin.');
       if (!alive(tok)) return null;
       if (tries >= 3) { pad.ghost(.6); await sleep(1800); result = false; break; }
       pad.removeLetters(badLs); pad.ghost(.5); await sleep(1500); pad.ghost(0);
       if (!alive(tok)) return null;
       bDone.hidden = !pad.n; setFb();
-      say('Versuch es nochmal.');
+      say('Versuch es noch einmal.');
     }
     rec('schreiben', 'zeile:' + ch, result);
     return result;
