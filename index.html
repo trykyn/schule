@@ -774,7 +774,7 @@ act('zspiegel', 'ziffern', 'Zahlen-Detektiv', '거꾸로 된 숫자 찾기', 8, 
    trace: 따라 쓰기 (초록 점에서 시작, 화살표 방향) / free: 혼자 쓰기 */
 function makePad(host, o) {
   const g = C.GLYPHS[o.ch];
-  const W = o.mode === 'trace' ? Math.max(80, g.w + 46) : 150;
+  const W = Math.max(150, g.w + 46);   // 따라 쓰기·혼자 쓰기 같은 크기
   const ox = (W - g.w) / 2 - g.x0;
   const strokes = g.s.map(s => s.map(([x, y]) => [x + ox, y]));
   const cv = document.createElement('canvas'); host.append(cv);
