@@ -187,6 +187,18 @@
   .m2-vg { gap: 16px; }
   .m2-side { min-width: 170px; }
 }
+.opts.c6 { grid-template-columns: repeat(6, 1fr); width: min(820px, 100%); gap: 12px; }
+.opts.c6 .opt { min-height: 84px; }
+.opts.c6 .opt .num { font-size: 52px; }
+.opt.m2-also { box-shadow: inset 0 0 0 4px var(--ok-d); }
+.m2-blank { display: inline-block; width: 110px; border-bottom: 5px solid var(--ink); height: 70px; }
+.m2-kr { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.m2-kr .m2-k { flex: 0 0 auto; width: 104px; height: 104px; min-height: 0; padding: 0; border-radius: 50%; }
+.m2-fertig { min-width: 240px; font-size: 26px; }
+.m2-kr .m2-k .num { font-size: 52px; }
+.m2-kr .m2-k.on { box-shadow: inset 0 0 0 6px var(--c); background: var(--c-soft); }
+.m2-kr .m2-k.m2-x { opacity: .35; text-decoration: line-through; }
+.stage.think .m2-kr, .stage.think .m2-fertig { pointer-events: none; }
 @media (max-height: 760px) { .m2-side .m2-big { font-size: 90px; } .m2-eq { font-size: 64px; } .m2-cell { height: 62px; font-size: 42px; } }
 `;
     document.head.append(st);
@@ -199,6 +211,7 @@
     nachbar: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 34V22l5-5 5 5v12z M14 34V20l6-6 6 6v14z M28 34V22l5-5 5 5v12z" stroke="#26231F"/><path d="M18 27h4" stroke="${A}" stroke-width="2.6"/><path d="M5.5 26h3M31.5 26h3" stroke="#26231F" stroke-dasharray="1 2"/></svg>`,
     vergleich: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="20" r="3" fill="#26231F"/><path d="M24 11l-10 9 10 9" stroke="${A}" stroke-width="3"/><circle cx="31" cy="13" r="3" fill="#26231F"/><circle cx="31" cy="27" r="3" fill="#26231F"/><circle cx="36" cy="20" r="3" fill="#26231F"/></svg>`,
     zahlenhaus: `<svg viewBox="0 0 40 40" fill="none" stroke="#26231F" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 15L20 4l14 11z"/><path d="M8 15v21h24V15M8 22h24M8 29h24M20 15v21"/><path d="M18 9.5h4" stroke="${A}" stroke-width="2.6"/></svg>`,
+    passend: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="16" height="18" rx="3" stroke="${A}" stroke-width="2.4" stroke-dasharray="3 2.6"/><path d="M29 13l-6 7 6 7" stroke="#26231F" stroke-width="2.8"/><path d="M33 14h4v12" stroke="#26231F" stroke-width="2.4"/></svg>`,
     plusminus: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-width="3"><path d="M12 6v16M4 14h16" stroke="#26231F"/><path d="M22 28h14" stroke="${A}"/><circle cx="9" cy="32" r="2.4" fill="#26231F" stroke="none"/><circle cx="16" cy="32" r="2.4" fill="#26231F" stroke="none"/></svg>`,
     muster: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round"><circle cx="7" cy="20" r="4.5" stroke="#26231F"/><rect x="13" y="15.5" width="9" height="9" stroke="${A}"/><circle cx="28" cy="20" r="4.5" stroke="#26231F"/><rect x="33" y="15.5" width="6" height="9" stroke="#26231F" stroke-dasharray="2 2"/></svg>`,
     geobrett: `<svg viewBox="0 0 40 40" fill="none">${[0, 1, 2, 3].flatMap(i => [0, 1, 2, 3].map(j => `<circle cx="${7 + i * 8.7}" cy="${7 + j * 8.7}" r="1.8" fill="#26231F"/>`)).join('')}<path d="M7 33L24.4 7 33.1 33Z" stroke="${A}" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
@@ -210,6 +223,7 @@
     nb: v => v === 'vor' ? '앞의 수 (바로 앞)' : '뒤의 수 (바로 뒤)',
     vg: v => v === 'zahl' ? '수 크기 비교 (<, >, =)' : '양 비교 (<, >, =)',
     zh: v => `수의 집 ${v}`,
+    pz: v => ({ 'L<': '□ < 수 (더 작은 수 찾기)', 'R<': '수 < □ (더 큰 수 찾기)', 'L>': '□ > 수 (더 큰 수 찾기)', 'R>': '수 > □ (더 작은 수 찾기)', kreis: '맞는 수 모두 동그라미' }[v] || v),
     pm: v => ({ plus: '덧셈 (10까지)', minus: '뺄셈 (10까지)', luecke: '빈칸 덧셈 (3+_=7)' }[v] || v),
     must: v => `무늬 이어 가기 ${v}`,
     geo: v => `점판 ${SHAPES[v] ? SHAPES[v].de : v}`,
@@ -294,8 +308,15 @@
     const tok = ctx.tok;
     const R = pickW([3, 4, 5, 6, 7, 8, 9, 10], x => 'zh:' + x, ctx);
     const nf = Math.min(4, R + 1);
-    const as = shuffle(Array.from({ length: R + 1 }, (_, i) => i).filter(i => R >= 5 ? i > 0 && i < R : true)).slice(0, nf).sort((x, y) => x - y);
-    const floors = as.map(a => ({ v: [a, R - a], gap: Math.random() < .5 ? 0 : 1 }));
+    // 0으로 가르기(R+0, 0+R)를 자주 넣음 — 학교 시험지에서 4 = 4 + 0에 1을 씀 (2026-12-04)
+    const inner = shuffle(Array.from({ length: R + 1 }, (_, i) => i).filter(i => R >= 5 ? i > 0 && i < R : true));
+    const zero = R >= 5 && Math.random() < .65 ? [rnd([0, R])] : [];
+    const as = [...zero, ...inner].slice(0, nf).sort((x, y) => x - y);
+    // 0이 있는 층은 대부분 0 칸을 비워 둠 (R | ? → 0)
+    const floors = as.map(a => {
+      const v = [a, R - a], z = v.indexOf(0);
+      return { v, gap: z >= 0 && Math.random() < .75 ? z : Math.random() < .5 ? 0 : 1 };
+    });
     st.innerHTML = `<div class="m2-zh-wrap"><div class="m2-zh"><div class="m2-roof"><svg viewBox="0 0 200 84"><path d="M4 82L100 4l96 78z" fill="#FFC531" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><text x="100" y="72" text-anchor="middle" font-size="44" font-weight="700" fill="${K}" font-family="Fredoka, sans-serif">${R}</text></svg></div>
       ${floors.map((f, i) => `<div class="m2-fl">${[0, 1].map(s => s === f.gap ? `<button class="m2-cell gap" data-f="${i}"></button>` : `<div class="m2-cell">${f.v[s]}</div>`).join('')}</div>`).join('')}</div>
       <div class="m2-col"><div class="hint">Was fehlt?</div><div class="m2-pad">${Array.from({ length: R + 1 }, (_, i) => `<button class="opt" data-v="${i}"><span class="num">${i}</span></button>`).join('')}</div></div></div>`;
@@ -324,6 +345,78 @@
       }
     });
   }));
+
+  /* ───────── Zahlen bis 10 ─ Passende Zahlen (□ < 5) ─────────
+     학교 시험지(2026-12-04): □ < 5에 6을 씀(빈칸이 왼쪽일 때 거꾸로 읽음), 0~10 밖의 수(20, 0000009)를 씀.
+     → 왼쪽부터 소리 내어 읽게 하고, 0~10만 고를 수 있게. */
+  const RELW = { '<': 'kleiner als', '>': 'größer als' };
+  const PZ = {   // 빈칸 위치(L/R) + 기호
+    'L<': { rel: '<', left: true, n: () => ri(1, 10) },
+    'R<': { rel: '<', left: false, n: () => ri(0, 9) },
+    'L>': { rel: '>', left: true, n: () => ri(0, 9) },
+    'R>': { rel: '>', left: false, n: () => ri(1, 10) },
+  };
+  const holds = (a, rel, b) => rel === '<' ? a < b : a > b;
+  const range10 = Array.from({ length: 11 }, (_, i) => i);
+
+  function pzKreise(st, ctx) {
+    return new Promise(res => {
+      const tok = ctx.tok, rel = rnd(['<', '>']), n = rel === '<' ? ri(2, 7) : ri(3, 8);
+      const fit = x => holds(n, rel, x);
+      const nums = shuffle([...shuffle(range10.filter(fit)).slice(0, 3), ...shuffle(range10.filter(x => !fit(x))).slice(0, 3)]);
+      st.innerHTML = `<div class="m2-col"><div class="m2-eq">${n} ${esc(rel)} <span class="m2-blank"></span></div>
+        <div class="hint">Kreise alle Zahlen ein, die passen.</div>
+        <div class="m2-kr">${nums.map(x => `<button class="opt m2-k" data-v="${x}"><span class="num">${x}</span></button>`).join('')}</div>
+        <button class="btn m2-fertig">Fertig</button></div>`;
+      const btns = [...st.querySelectorAll('.m2-k')];
+      let first = true, lock = false;
+      const bigger = rel === '<';   // n < □ 이면 n보다 큰 수
+      const speak = () => say(bigger ? `Welche Zahlen sind größer als ${n}?` : `Welche Zahlen sind kleiner als ${n}?`, 300, 'Tippe alle an. Dann drück auf Fertig.');
+      ctx.spk(speak); speak();
+      btns.forEach(b => b.onclick = () => { if (lock || b.classList.contains('right')) return; SFX.tap(); b.classList.toggle('on'); });
+      st.querySelector('.m2-fertig').onclick = () => {
+        if (lock) return;
+        const bad = btns.filter(b => b.classList.contains('on') && !fit(+b.dataset.v));
+        const miss = btns.filter(b => !b.classList.contains('on') && fit(+b.dataset.v));
+        if (!bad.length && !miss.length) {
+          lock = true; SFX.ok(); btns.forEach(b => { if (fit(+b.dataset.v)) b.classList.add('right'); else b.classList.add('m2-x'); });
+          say(praise(), 200, bigger ? `Alle diese Zahlen sind größer als ${n}.` : `Alle diese Zahlen sind kleiner als ${n}.`);
+          rec('zehn', 'pz:kreis', first); later(tok, () => res(first), 2600); return;
+        }
+        first = false; lock = true; SFX.no(); st.classList.add('think');
+        if (bad.length) { const x = +bad[0].dataset.v; bad.forEach(b => b.classList.add('wrong')); say(`${n} ist nicht ${RELW[rel]} ${x}.`, 200, `Die ${x} passt nicht.`); }
+        else say('Es passen noch mehr Zahlen. Schau noch mal.');
+        later(tok, () => { bad.forEach(b => b.classList.remove('wrong', 'on')); st.classList.remove('think'); lock = false; }, 2000);
+      };
+    });
+  }
+
+  act('passend', 'zehn', 'Passende Zahlen', '맞는 수 찾기 (□ < 5, 0~10)', 6, async (st, ctx) => {
+    const mode = pickW(['L<', 'L<', 'R<', 'L>', 'R>', 'kreis'], k => 'pz:' + k, ctx);
+    if (mode === 'kreis') return pzKreise(st, ctx);
+    const P = PZ[mode], n = P.n(), rel = P.rel;
+    const ok = x => P.left ? holds(x, rel, n) : holds(n, rel, x);
+    const box = `<span class="m2-box">?</span>`;
+    const read = P.left ? `Kästchen ist ${RELW[rel]} ${n}.` : `${n} ist ${RELW[rel]} Kästchen.`;
+    const opts = range10.map(x => ({ ...nopt(x), ok: ok(x) }));
+    const first = await ask(st, ctx, {
+      top: `<div class="m2-col"><div class="m2-eq">${P.left ? `${box} ${esc(rel)} ${n}` : `${n} ${esc(rel)} ${box}`}</div><div class="hint">Zahlen von 0 bis 10 · lies von links nach rechts</div></div>`,
+      opts, cols: 6,
+      speak: () => say('Lies mit:', 150, read, 300, 'Welche Zahl passt?'),
+      onRight: x => {
+        const bx = st.querySelector('.m2-box'); bx.textContent = x.v; bx.classList.add('full');
+        opts.forEach(o => { if (o.ok && o !== x) o.el.classList.add('m2-also'); });
+        const [a, b] = P.left ? [x.v, n] : [n, x.v];
+        say(`${a} ist ${RELW[rel]} ${b}.`, 300, 'Es passen auch noch andere Zahlen.');
+      },
+      onWrong: x => {
+        const [a, b] = P.left ? [x.v, n] : [n, x.v];
+        say(`${a} ist nicht ${RELW[rel]} ${b}.`, 250, rel === '<' ? 'Die Spitze zeigt zur kleineren Zahl.' : 'Die offene Seite zeigt zur größeren Zahl.');
+      },
+      wait: 2600,
+    });
+    rec('zehn', 'pz:' + mode, first); return first;
+  });
 
   /* ───────── Rechnen ─ Plus und Minus bis 10 ───────── */
   act('plusminus', 'rechnen', 'Plus und Minus', '10까지 더하기·빼기', 6, async (st, ctx) => {

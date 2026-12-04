@@ -374,7 +374,7 @@ const KEY = 'davin-uebt:v1';
 const DEF = {
   learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e'],   // 학교에서 배운 순서
   weak: ['e', 's', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
-  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, zahlen: 0, rechnen: 0 },
+  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, zehn: 1, zahlen: 0, rechnen: 0 },
   pen: false, blocks: 4,
   stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {}, rate: .9, voice: '',
 };
@@ -384,6 +384,14 @@ function load() {
   const o = JSON.parse(JSON.stringify(DEF));
   for (const k in s) o[k] = s[k];
   o.focus = Object.assign({}, DEF.focus, s.focus || {});
+  // 학교에서 틀려 온 것을 처음부터 자주 나오게 (한 번만 적용)
+  const fix = o.fix || (o.fix = []);
+  if (!fix.includes('1204')) {   // 2026-12-04 수학 시험지: □ < 5에 6, 4 = 4 + 0에서 1, 0~10 밖의 수
+    fix.push('1204');
+    const bump = (k, v) => { o.miss[k] = Math.max(o.miss[k] || 0, v); };
+    bump('pz:L<', 3); bump('pz:R>', 1.5); bump('pz:kreis', 1); bump('zh:4', 2); bump('zh:5', 1.5); bump('zh:6', 1);
+    o.day = null;   // 오늘의 복습을 새로 짜서 새 주제가 들어가게
+  }
   return o;
 }
 let S = load();
@@ -682,6 +690,7 @@ const TOPICS = {
   formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3], ['muster', 5], ['geobrett', 3]] },
   strich: { de: 'Strichliste', ko: '줄 긋기로 세기', g: 'ma', acts: [['strichlesen', 4], ['formbild', 1], ['strichmalen', 2], ['strichzaehlen', 1]] },
   zahlen: { de: 'Zahlen bis 20', ko: '수 알기 (20까지)', g: 'ma', acts: [['mengen', 5], ['nachbar', 5], ['vergleich', 5]] },
+  zehn: { de: 'Zahlen bis 10', ko: '10까지: 맞는 수 찾기·0 가르기 (학교에서 틀린 것)', g: 'ma', acts: [['passend', 6], ['zahlenhaus', 3]] },
   rechnen: { de: 'Rechnen bis 10', ko: '가르기·덧셈·뺄셈 (10까지)', g: 'ma', acts: [['zahlenhaus', 4], ['plusminus', 6]] },
 };
 // 다른 파일(deutsch2.js·mathe2.js·room.js)에서 만든 활동만 쓰기
@@ -1341,6 +1350,9 @@ function makePlan() {
   if (!pool.length) pool = all;
   const want = Math.min(S.blocks || 4, pool.length), plan = [];
   let lastG = null;
+  // 아직 한 번도 안 해 본 주제는 먼저 (새로 넣은 것이 바로 나오게)
+  const fresh = pool.find(t => !S.seen[t]);
+  if (fresh) { const acts = actsOf(fresh); S.rot[fresh] = 1; plan.push({ t: fresh, a: acts[0][0], n: acts[0][1] }); lastG = TOPICS[fresh].g; }
   while (plan.length < want) {
     const left = pool.filter(t => !plan.some(p => p.t === t));
     const alt = left.filter(t => TOPICS[t].g !== lastG);

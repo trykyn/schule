@@ -8,7 +8,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const C = require('../core.js');
-const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');   // Windows 체크아웃(CRLF)에서도 같게
 const html = read('index.html');
 const SRC = {
   'index.html': html.slice(html.indexOf('<script>\n'), html.lastIndexOf('</script>')),
@@ -158,6 +158,17 @@ function lines() {
     add(`${a} plus wie viel ist ${a + b}?`);
   }
   for (const a of range(2, 10)) for (const b of range(1, a - 1)) { add(`Wie viel ist ${a} minus ${b}?`); add(`${a} minus ${b} ist ${a - b}.`); }
+  // 10까지 맞는 수 찾기 (Passende Zahlen: □ < 5, 4 < ___)
+  for (const n of range(0, 10)) for (const w of ['kleiner', 'größer']) {
+    add(`Kästchen ist ${w} als ${n}.`); add(`${n} ist ${w} als Kästchen.`);
+    add(`Welche Zahlen sind ${w} als ${n}?`); add(`Alle diese Zahlen sind ${w} als ${n}.`);
+  }
+  for (const a of range(0, 10)) for (const b of range(0, 10)) {
+    if (a !== b) add(`${a} ist ${a < b ? 'kleiner' : 'größer'} als ${b}.`);
+    if (!(a < b)) add(`${a} ist nicht kleiner als ${b}.`);
+    if (!(a > b)) add(`${a} ist nicht größer als ${b}.`);
+  }
+  range(0, 10).forEach(x => add(`Die ${x} passt nicht.`));
 
   // 6) 이름들
   TOPICS.forEach(t => add(t));
