@@ -72,6 +72,7 @@ const SYL = {
   'To-ma-te': 'tˈoː mˈɑː tə', 'Ra-ke-te': 'rˈɑ kˈeː tə', 'A-mei-se': 'ˈɑː mˈaɪ zə', 'Gi-raf-fe': 'ɡˈɪ rˈaf fə', 'Ze-bra': 'tsˈeː brˈɑː',
   'Zi-tro-ne': 'tsˈɪ trˈoː nə', 'Te-le-fon': 'tˈeː lˈeː fˈoːn', 'E-le-fant': 'ˈeː lˈeː fˈant', 'Me-lo-ne': 'mˈeː lˈoː nə', 'Schne-cke': 'ʃnˈɛ kə',
   'Pa-pa-gei': 'pˈɑ pˈɑ ɡˈaɪ', 'Kro-ko-dil': 'krˈoː kˈoː dˈiːl', 'A-na-nas': 'ˈɑ nˈɑ nˈas', 'Hub-schrau-ber': 'hˈuːp ʃrˈaʊ bɜ',
+  'Was-ser': 'vˈas sɜ', 'Wol-le': 'vˈɔl lə', 'Wol-ke': 'vˈɔl kə', 'We-cker': 'vˈɛ kɜ',
 };
 
 function lines() {

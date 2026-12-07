@@ -372,7 +372,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ───────── 기록 (이 아이패드 안에만) ───────── */
 const KEY = 'davin-uebt:v1';
 const DEF = {
-  learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e'],   // 학교에서 배운 순서
+  learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e', 'w'],   // 학교에서 배운 순서 (12월: W까지)
   weak: ['e', 's', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
   focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, zehn: 1, zahlen: 0, rechnen: 0 },
   pen: false, blocks: 4,
@@ -391,6 +391,12 @@ function load() {
     const bump = (k, v) => { o.miss[k] = Math.max(o.miss[k] || 0, v); };
     bump('pz:L<', 3); bump('pz:R>', 1.5); bump('pz:kreis', 1); bump('zh:4', 2); bump('zh:5', 1.5); bump('zh:6', 1);
     o.day = null;   // 오늘의 복습을 새로 짜서 새 주제가 들어가게
+  }
+  if (!fix.includes('1207w')) {   // 2026-12-07 엄마: 학교에서 W 진도 나감
+    fix.push('1207w');
+    if (!o.learned.includes('w')) o.learned.push('w');
+    o.miss['w:w'] = Math.max(o.miss['w:w'] || 0, 1); o.miss['w:W'] = Math.max(o.miss['w:W'] || 0, 1);   // 새 글자라 쓰기에 조금 더 자주
+    o.day = null;
   }
   return o;
 }
@@ -1647,7 +1653,7 @@ function parent() {
     <div class="top"><button class="back">${I.back}</button><h1>부모 설정</h1><span class="sp"></span></div>
     <div class="cols2">
     <div style="display:flex;flex-direction:column;gap:16px">
-      <section class="card"><h2>배운 글자 (학교 순서)</h2><p class="d">새 글자를 배우면 추가하세요. 첫소리·읽기·대소문자 문제는 배운 글자로만 나와요. 쓰기 연습은 글자 모양이 준비된 글자만 (지금: ${Object.keys(C.GLYPHS).filter(c => /[a-z]/.test(c)).join(' ')}) — 다른 글자는 Claude에게 추가해 달라고 하면 돼요.</p>
+      <section class="card"><h2>배운 글자 (학교 순서)</h2><p class="d">새 글자를 배우면 추가하세요. 첫소리·읽기·대소문자 문제는 배운 글자로만 나와요. 쓰기 연습도 배운 글자로만 나와요 (모든 글자의 쓰는 순서가 들어 있어요).</p>
         <div class="chips">${S.learned.map((l, i) => `<span class="chip on">${l.toUpperCase()}${l}</span>`).join('')}
         <select class="addl"><option value="">+ 글자 추가</option>${next.map(l => `<option>${l}</option>`).join('')}</select>
         ${S.learned.length > 1 ? `<button class="pbtn rml">마지막 빼기</button>` : ''}</div></section>
