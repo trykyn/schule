@@ -324,6 +324,7 @@
       removeLetters(ls) { const del = new Set(ls.flatMap(l => l.strokes)); inks = inks.filter(s => !del.has(s)); marks = []; draw(); },
       get n() { return inks.length; },
       clear() { inks = []; marks = []; draw(); },
+      undo() { inks.pop(); ink = null; marks = []; draw(); return inks.length; },
       ghost(a) { ghost = a; draw(); },
       lock(v) { o.locked = v; },
       destroy() { ro.disconnect(); cancelAnimationFrame(drawQ); cv.remove(); },
@@ -338,17 +339,19 @@
     const reps = g.w > 38 ? 3 : 4, zahl = reps === 3 ? 'drei' : 'vier';
     st.innerHTML = `<div class="write d2-zw"><div class="wbox"></div><div class="side">
       <button class="btn b-show">${I.play} Zeigen</button>
-      <button class="btn b-clear">${I.undo} Löschen</button>
+      <button class="btn b-undo">${I.undo} Zurück</button>
+      <button class="btn b-clear">${I.erase} Löschen</button>
       <button class="btn main b-done" hidden>${I.check} Fertig</button>
       <div class="fb"></div></div></div>`;
     const box = st.querySelector('.wbox'), fb = st.querySelector('.fb');
-    const bShow = st.querySelector('.b-show'), bClear = st.querySelector('.b-clear'), bDone = st.querySelector('.b-done');
+    const bShow = st.querySelector('.b-show'), bClear = st.querySelector('.b-clear'), bDone = st.querySelector('.b-done'), bUndo = st.querySelector('.b-undo');
     const setFb = (cls, html) => { fb.className = 'fb ' + (cls || ''); fb.innerHTML = html || ''; };
     const pad = linePad(box, { ch, reps, onInk: () => { bDone.hidden = false; } });
     const sp = () => say(`Schreib ${spoken(ch)} ${zahl}mal auf die Linie.`, 200, 'Alle gleich groß und mit gleich viel Abstand.');
     ctx.spk(sp); sp();
     bShow.onclick = () => { pad.ghost(.55); bShow.disabled = true; ctx.hinted = true; setTimeout(() => { pad.ghost(0); bShow.disabled = false; }, 1700); };
     bClear.onclick = () => { pad.clear(); bDone.hidden = true; setFb(); };
+    bUndo.onclick = () => { SFX.tap(); if (!pad.undo()) bDone.hidden = true; setFb(); };   // 마지막 한 획만 지우기
     let first = true, tries = 0, result = false;
     for (;;) {
       await new Promise(r => { bDone.onclick = r; });
@@ -374,7 +377,7 @@
         const gaps = ls.slice(1).map((l, i) => l.x0 - ls[i].x1);
         if (gaps.length && (Math.min(...gaps) < 3 || Math.max(...gaps) > Math.min(...gaps) * 2.2 + 8)) tips.push('Lass zwischen den Buchstaben immer gleich viel Platz.');
         const neat = !tips.length;
-        SFX.tada(); pad.lock(true); bShow.disabled = bClear.disabled = bDone.disabled = true;
+        SFX.tada(); pad.lock(true); bShow.disabled = bClear.disabled = bUndo.disabled = bDone.disabled = true;
         const pr = praise();
         setFb('ok', `<div class="st">${starRow(neat ? 2 : 1, 2)}</div><b>${pr}</b><span>${neat ? 'Eine schöne, gleichmäßige Zeile!' : tips.join(' ')}</span>`);
         say(pr, 200, neat ? 'Eine schöne, gleichmäßige Zeile!' : tips[0]);

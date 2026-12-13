@@ -517,6 +517,7 @@ const I = {
   star: '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.7l-5.6 3.1 1.3-6.2L3 9.3l6.3-.7z" fill="#F2B400" stroke="#C99200" stroke-width="1.2" stroke-linejoin="round"/></svg>',
   star0: '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.7l-5.6 3.1 1.3-6.2L3 9.3l6.3-.7z" fill="#EEE8DC" stroke="#D9D1C2" stroke-width="1.2" stroke-linejoin="round"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  erase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 19.5 3.8 14.8a1.6 1.6 0 0 1 0-2.3l8.7-8.7a1.6 1.6 0 0 1 2.3 0l5.4 5.4a1.6 1.6 0 0 1 0 2.3L12 19.5z"/><path d="M9 9l6 6M8.5 19.5H20"/></svg>',
   undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7H5V3"/><path d="M5.3 7A8 8 0 1 1 4 12"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   yes: '<svg viewBox="0 0 48 48" fill="none" stroke="#2F8A57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 25l9 9 17-19"/></svg>',
@@ -951,6 +952,7 @@ function makePad(host, o) {
     play, strokes, W,
     get inks() { return inks; },
     clear() { inks = []; ink = null; draw(); },
+    undo() { inks.pop(); ink = null; draw(); return inks.length; },
     reset() { done = strokes.map(() => false); finished = false; miss = 0; draw(); },
     ghost(a) { ghost = a; draw(); },
     lock(v) { o.locked = v; },
@@ -974,11 +976,12 @@ async function writeRound(st, ctx, ch, topic) {
   st.innerHTML = `<div class="write"><div class="wbox"></div><div class="side">
     <div class="steps"><span class="on" data-s="0"><i>1</i>Nachspuren</span><span data-s="1"><i>2</i>Alleine schreiben</span></div>
     <button class="btn b-show">${I.play} Zeigen</button>
-    <button class="btn b-clear" hidden>${I.undo} Löschen</button>
+    <button class="btn b-undo" hidden>${I.undo} Zurück</button>
+    <button class="btn b-clear" hidden>${I.erase} Löschen</button>
     <button class="btn main b-done" hidden>${I.check} Fertig</button>
     <div class="fb"></div></div></div>`;
   const box = st.querySelector('.wbox'), fb = st.querySelector('.fb');
-  const bShow = st.querySelector('.b-show'), bClear = st.querySelector('.b-clear'), bDone = st.querySelector('.b-done');
+  const bShow = st.querySelector('.b-show'), bClear = st.querySelector('.b-clear'), bDone = st.querySelector('.b-done'), bUndo = st.querySelector('.b-undo');
   const steps = st.querySelectorAll('.steps span');
   const setFb = (cls, html) => { fb.className = 'fb ' + (cls || ''); fb.innerHTML = html || ''; };
 
@@ -996,11 +999,12 @@ async function writeRound(st, ctx, ch, topic) {
 
   // 2) 혼자 쓰기
   pad = makePad(box, { mode: 'free', ch, onInk: () => { bDone.hidden = false; } });
-  bClear.hidden = false; bDone.hidden = true;
+  bClear.hidden = bUndo.hidden = false; bDone.hidden = true;
   const sp2 = () => say(`Jetzt alleine: ${spoken(ch)}. Schreib ${/\d/.test(ch) ? 'sie' : 'es'} auf die Linie.`);
   ctx.spk(sp2); sp2();
   bShow.onclick = () => { pad.ghost(.5); bShow.disabled = true; setTimeout(() => { pad.ghost(0); bShow.disabled = false; }, 1600); ctx.hinted = true; };
   bClear.onclick = () => { pad.clear(); bDone.hidden = true; setFb(); };
+  bUndo.onclick = () => { SFX.tap(); if (!pad.undo()) bDone.hidden = true; setFb(); };   // 마지막 한 획만 지우기
   let first = !ctx.hinted, tries = 0, result;
   for (;;) {
     await new Promise(r => { bDone.onclick = r; });
@@ -1020,7 +1024,7 @@ async function writeRound(st, ctx, ch, topic) {
       setFb('ok', `<div class="st">${starRow(onLine ? 2 : 1, 2)}</div><b>${pr}</b><span>${tip || 'Schön auf der Linie!'}</span>`);
       say(pr, 200, tip || 'Schön auf der Linie!');
       if (onLine && first) bonusStar();
-      result = first; pad.lock(true); bShow.disabled = bClear.disabled = bDone.disabled = true;
+      result = first; pad.lock(true); bShow.disabled = bClear.disabled = bUndo.disabled = bDone.disabled = true;
       await sleep(2600); break;
     }
     first = false;
