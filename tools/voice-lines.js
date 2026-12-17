@@ -117,14 +117,13 @@ function lines() {
   for (const ch of Object.keys(C.GLYPHS)) {
     add(`${spokenQ(ch)} ist richtig herum?`); add(`${spoken(ch)}. Schau zu!`);
     add(`Jetzt alleine: ${spoken(ch)}. Schreib ${/\d/.test(ch) ? 'sie' : 'es'} auf die Linie.`);
-    add(`Schreib ${spoken(ch)}.`); add(`Das sieht aus wie ${likeName(ch)}.`);
+    add(`Schreib ${spoken(ch)}.`); add(`Schreib ${spoken(ch)} aus dem Kopf.`); add(`Das sieht aus wie ${likeName(ch)}.`);
     if (!/\d/.test(ch)) {
       const zahl = C.GLYPHS[ch].w > 38 ? 'drei' : 'vier';
       add(`Schreib ${spoken(ch)} ${zahl}mal auf die Linie.`);
       add(`Schreib ${zahl} ${ch === ch.toLowerCase() ? 'kleine' : 'große'} ${ch.toUpperCase()}.`);
     }
   }
-  for (const k of ['zwei', 'drei']) add(`Finde die ${k} falschen.`);
   for (const z of ['drei', 'vier']) add(`Es sollen nur ${z} sein. Tippe auf Löschen und schreib die Zeile noch einmal.`);
   range(2, 3).forEach(k => add(`Es fehlen noch ${k}.`));
   for (const U of 'BDPQ') { add(`Wo ist das kleine ${U}?`); add(`Tippe alle kleinen ${U} an.`); add(`Das ist ein kleines ${U}.`); }

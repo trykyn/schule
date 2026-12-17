@@ -180,6 +180,19 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .opt.found { border-color: var(--ok); background: var(--ok-soft); box-shadow: 0 7px 0 var(--ok); animation: yay .4s cubic-bezier(.2,1.6,.4,1); }
 .opt.right::after, .opt.found::after { content: ''; position: absolute; top: -12px; right: -12px; width: 38px; height: 38px; border-radius: 50%; background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 64% no-repeat; box-shadow: 0 3px 0 var(--ok-d); animation: pop .35s cubic-bezier(.2,1.6,.4,1) both; }
 .opt.yn svg { width: 70px; height: 70px; }
+.sp-card { display: flex; align-items: center; gap: 28px; padding: 16px 44px; background: var(--paper); border: 3px solid var(--line); border-radius: 26px; }
+.sp-card .gl { color: var(--ink); }
+.sp-card .sp-ok .gl { color: var(--ok); }
+.sp-arrow { font-size: 44px; color: var(--mute); }
+.sp-wrap { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; }
+.sp-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.sp-row.sp-w { gap: 4px; }
+.sp-row .opt { min-width: 0; min-height: 0; padding: 10px 12px; }
+.sp-row .opt .gl { color: var(--ink); }
+.sp-row .opt.sel { border-color: #FF7A59; background: #FFE9E2; }
+.sp-row .opt.fixed { border-color: var(--ok); background: var(--ok-soft); }
+.sp-row .opt.fixed .gl { color: var(--ok); }
+.sp-row .opt.miss { border-color: var(--sun); animation: pulse .7s infinite; }
 @keyframes yay { 40% { transform: scale(1.07) rotate(-2deg); } }
 @keyframes shake { 0%,100% { transform: none; } 20% { transform: translateX(-9px) rotate(-2deg); } 40% { transform: translateX(8px) rotate(2deg); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
 .pair { display: flex; gap: 40px; align-items: center; }
@@ -555,6 +568,8 @@ const ICONS = {
   schreiben: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 31h32M4 22h32" stroke="#C9D3E3" stroke-width="1.5"/><path d="M27 6l5 5-14 14-6 1.5 1.5-6z" stroke="#26231F" stroke-width="2.2"/><path d="M8 31c3-1 4-4 6-4" stroke="${ACC}" stroke-width="2.3"/></svg>`,
   spiegel: `<svg viewBox="0 0 40 40"><path d="M20 5v30" stroke="#B9AF9E" stroke-width="1.6" stroke-dasharray="2.5 3"/>${glyphIcon('e', 4, 4, .45)}${glyphIcon('e', 23, 4, .45, 'mx', ACC)}</svg>`,
   ziffern: `<svg viewBox="0 0 40 40" fill="none">${glyphIcon('2', 5, 6, .45)}${glyphIcon('3', 21, 6, .45, '', ACC)}</svg>`,
+  kopf: `<svg viewBox="0 0 40 40" fill="none"><path d="M7 19a12.5 11 0 1 1 22.5 6.5l3.5 7.5-7.5-2.5A12.5 11 0 0 1 7 19z" stroke="#26231F" stroke-width="2.2" stroke-linejoin="round"/>${glyphIcon('s', 15.5, 6.5, .3, '', ACC)}</svg>`,
+  zkopf: `<svg viewBox="0 0 40 40" fill="none"><path d="M7 19a12.5 11 0 1 1 22.5 6.5l3.5 7.5-7.5-2.5A12.5 11 0 0 1 7 19z" stroke="#26231F" stroke-width="2.2" stroke-linejoin="round"/>${glyphIcon('3', 15, 9, .24, '', ACC)}</svg>`,
   zspiegel: `<svg viewBox="0 0 40 40"><path d="M20 5v30" stroke="#B9AF9E" stroke-width="1.6" stroke-dasharray="2.5 3"/>${glyphIcon('5', 3, 6, .45)}${glyphIcon('5', 22, 6, .45, 'mx', ACC)}</svg>`,
   formen: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round"><path d="M11 6l8 13H3z" stroke="#26231F"/><circle cx="28" cy="13" r="7" stroke="${ACC}"/><rect x="6" y="23" width="12" height="12" stroke="#26231F"/><rect x="22" y="25" width="15" height="9" stroke="#26231F"/></svg>`,
   fzaehlen: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 5l7 12H3z" stroke="#26231F"/><path d="M30 5l7 12H23z" stroke="#26231F"/><path d="M10 22l7 12H3z" stroke="${ACC}"/><path d="M25 26h4l-3 8M24 22c0-2 6-2 6 0" stroke="#26231F"/></svg>`,
@@ -703,8 +718,8 @@ const TOPICS = {
   schreiben: { de: 'Schön schreiben', ko: '글씨 예쁘게', g: 'de', acts: [['schreiben', 2], ['zeile', 1]] },
   silben: { de: 'Silben und Wörter', ko: '음절·받아쓰기', g: 'de', acts: [['silben', 4], ['silbenlesen', 3], ['diktat', 3]] },
   laute: { de: 'Laute hören', ko: '소리 개수(Lautkugeln)·낱말 끝 -e/-er/-el (학교에서 틀린 것)', g: 'de', acts: [['lautkugeln', 5], ['endung', 5]] },
-  spiegel: { de: 'Spiegel-Buchstaben', ko: '거꾸로 쓰는 글자 (e, s…)', g: 'de', acts: [['spiegel', 5], ['bdpq', 5]] },
-  ziffern: { de: 'Ziffern', ko: '숫자 쓰기·거꾸로 숫자', g: 'ma', acts: [['ziffern', 2], ['zspiegel', 5]] },
+  spiegel: { de: 'Spiegel-Buchstaben', ko: '거꾸로 쓰는 글자 (e, s…)', g: 'de', acts: [['spiegel', 5], ['kopf', 3], ['bdpq', 5]] },
+  ziffern: { de: 'Ziffern', ko: '숫자 쓰기·거꾸로 숫자', g: 'ma', acts: [['ziffern', 2], ['zspiegel', 5], ['zkopf', 3]] },
   formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3], ['muster', 5], ['geobrett', 3]] },
   strich: { de: 'Strichliste', ko: '줄 긋기로 세기', g: 'ma', acts: [['strichlesen', 4], ['formbild', 1], ['strichmalen', 2], ['strichzaehlen', 1]] },
   zahlen: { de: 'Zahlen bis 20', ko: '수 알기 (20까지)', g: 'ma', acts: [['mengen', 5], ['nachbar', 5], ['vergleich', 5]] },
@@ -821,29 +836,72 @@ const variants = ch => DETECT[ch] || ['mx'];
 async function mirrorRound(st, ctx, chars, topic) {
   const ch = pickW(chars, x => 'sp:' + x, ctx), vs = variants(ch);
   let first;
-  if (Math.random() < .55) {
-    const opts = shuffle(['', 'mx', ...shuffle(vs.filter(v => v !== 'mx')).slice(0, 2)]).map(tf => ({ html: glyphSVG(ch, { tf, h: 110 }), ok: tf === '' }));
-    first = await ask(st, ctx, { top: '<div class="hint" style="font-size:24px">Welches ist richtig herum?</div>', opts, cols: opts.length, speak: () => say(`${spokenQ(ch)} ist richtig herum?`), onRight: () => say(praise()) });
-  } else {
-    first = await new Promise(res => {
-      const k = 2 + Math.floor(Math.random() * 2);
-      const items = shuffle([...Array(8 - k).fill(''), ...Array.from({ length: k }, (_, i) => i ? rnd(vs) : 'mx')]);
-      st.innerHTML = `<div class="hint">Finde die ${k} falschen!</div><div class="grid8">${items.map((tf, i) => `<button class="opt" data-i="${i}">${glyphSVG(ch, { tf, h: 90 })}</button>`).join('')}</div>`;
-      const sp = () => say(`Finde die ${k === 2 ? 'zwei' : 'drei'} falschen.`);
-      ctx.spk(sp); sp();
-      let got = 0, f = true, lock = false;
-      st.querySelectorAll('.grid8 .opt').forEach(b => b.addEventListener('click', () => {
-        if (lock || b.classList.contains('found')) return;
-        if (items[+b.dataset.i]) { b.classList.add('found'); SFX.tap(); if (++got === k) { lock = true; SFX.ok(); later(ctx.tok, () => res(f), 1200); } }
-        else { f = false; lock = true; b.classList.add('wrong'); SFX.no(); say('Das ist richtig herum!'); st.classList.add('think'); later(ctx.tok, () => { b.classList.remove('wrong'); st.classList.remove('think'); lock = false; }, 1600); }
-      }));
-    });
-  }
+  if (Math.random() < .45) {
+    // 하나만 보여 주고 "맞아? 틀려?" — 옆에 비교할 것이 없으니 머릿속 모양으로 판단해야 함
+    const wrong = Math.random() < .55, tf = wrong ? (Math.random() < .75 ? 'mx' : rnd(vs)) : '';
+    const opts = [{ html: I.yes + '<span class="nm">richtig</span>', ok: !wrong, cls: 'yn' }, { html: I.no + '<span class="nm">falsch</span>', ok: wrong, cls: 'yn' }];
+    const showRight = () => { const c = st.querySelector('.sp-card'); if (wrong && c && !c.querySelector('.sp-ok')) c.insertAdjacentHTML('beforeend', `<span class="sp-arrow">→</span><span class="sp-ok">${glyphSVG(ch, { h: 150 })}</span>`); };
+    first = await ask(st, ctx, { top: `<div class="sp-card">${glyphSVG(ch, { tf, h: 150 })}</div>`, opts, cols: 2,
+      speak: () => say('Ist das richtig herum oder falsch herum?'),
+      onRight: () => { showRight(); say(praise()); }, wait: wrong ? 1900 : 1300,
+      onWrong: () => { showRight(); say(wrong ? 'Schau genau: so ist es richtig.' : 'Das ist richtig herum!'); } });
+  } else first = await mirrorRow(st, ctx, ch, chars);
   rec(topic, 'sp:' + ch, first); return first;
+}
+// 여러 다른 글자(낱말)·숫자가 한 줄에 — 몇 개가 틀렸는지 모름. 다 고르고 Fertig
+function mirrorRow(st, ctx, ch, chars) {
+  return new Promise(res => {
+    const digit = /\d/.test(ch), canFlip = c => DETECT[c];
+    let row, word = '';
+    const ws = digit ? [] : C.LESEN.map(x => x[0]).filter(w => readable(w) && w.length <= 7 && [...w].includes(ch) && [...w].some(canFlip));
+    if (ws.length) { word = rnd(ws); row = [...word]; }
+    else { row = shuffle([ch, ...Array.from({ length: 5 }, () => rnd(chars))]); }
+    const idx = row.map((c, i) => i).filter(i => canFlip(row[i]));
+    const tgt = shuffle(idx.filter(i => row[i] === ch)), rest = shuffle(idx.filter(i => row[i] !== ch));
+    const bad = new Set();
+    if (tgt.length && Math.random() < .8) bad.add(tgt[0]);
+    const more = Math.floor(Math.random() * (digit ? 3 : 2));
+    for (const i of [...rest, ...tgt.slice(1)].slice(0, more)) bad.add(i);
+    if (!bad.size) bad.add(rnd(idx));
+    const tfOf = i => bad.has(i) ? (Math.random() < .8 ? 'mx' : rnd(variants(row[i]))) : '';
+    const tfs = row.map((_, i) => tfOf(i));
+    st.innerHTML = `<div class="sp-wrap"><div class="sp-row ${word ? 'sp-w' : ''}">${row.map((c, i) => `<button class="opt" data-i="${i}">${glyphSVG(c, { tf: tfs[i], h: word ? 120 : 110 })}</button>`).join('')}</div>
+      <div class="rowbtns"><button class="btn main b-ok">${I.check} Fertig</button></div></div>`;
+    const bs = [...st.querySelectorAll('.sp-row .opt')];
+    const sp = () => word ? say(word, 300, 'Finde alle, die falsch herum sind. Dann tippe auf Fertig.') : say('Finde alle, die falsch herum sind. Dann tippe auf Fertig.');
+    ctx.spk(sp); sp();
+    let f = true, tries = 0, lock = false;
+    bs.forEach(b => b.addEventListener('click', () => { if (lock || b.classList.contains('fixed')) return; b.classList.toggle('sel'); SFX.tap(); }));
+    const fix = i => { bs[i].innerHTML = glyphSVG(row[i], { h: word ? 120 : 110 }); bs[i].classList.remove('sel', 'miss'); bs[i].classList.add('fixed'); };
+    st.querySelector('.b-ok').onclick = () => {
+      if (lock) return;
+      const sel = bs.map((b, i) => b.classList.contains('sel') ? i : -1).filter(i => i >= 0);
+      if (!sel.length && !bs.some(b => b.classList.contains('fixed'))) { say('Tippe zuerst die an, die falsch herum sind.'); return; }
+      const wrongSel = sel.filter(i => !bad.has(i)), missed = [...bad].filter(i => !sel.includes(i) && !bs[i].classList.contains('fixed'));
+      sel.filter(i => bad.has(i)).forEach(fix);
+      if (!wrongSel.length && !missed.length) {
+        lock = true; SFX.ok(); say(praise(), 200, ...(word ? [word] : []));
+        later(ctx.tok, () => res(f), 1700); return;
+      }
+      f = false; tries++; SFX.no(); lock = true;
+      wrongSel.forEach(i => { bs[i].classList.remove('sel'); bs[i].classList.add('wrong'); });
+      if (tries >= 2) {
+        missed.forEach(i => bs[i].classList.add('miss'));
+        say(missed.length ? 'Schau genau: die hier sind auch falsch herum.' : 'Das ist richtig herum!');
+        later(ctx.tok, () => { missed.forEach(fix); }, 1500);
+        later(ctx.tok, () => res(false), 3200); return;
+      }
+      say(wrongSel.length ? 'Das ist richtig herum!' : '', 200, missed.length ? (missed.length === 1 ? 'Da ist noch einer falsch herum.' : 'Da sind noch welche falsch herum.') : '');
+      later(ctx.tok, () => { wrongSel.forEach(i => bs[i].classList.remove('wrong')); lock = false; }, 1300);
+    };
+  });
 }
 const mirrorChars = () => writeChars().filter(c => DETECT[c]);
 act('spiegel', 'spiegel', 'Spiegel-Detektiv', '거꾸로 된 글자 찾기', 8, (st, ctx) => mirrorRound(st, ctx, mirrorChars(), 'spiegel'));
-act('zspiegel', 'ziffern', 'Zahlen-Detektiv', '거꾸로 된 숫자 찾기', 8, (st, ctx) => mirrorRound(st, ctx, '1234579'.split(''), 'ziffern'));
+act('zspiegel', 'ziffern', 'Zahlen-Detektiv', '거꾸로 된 숫자 찾기', 8, (st, ctx) => mirrorRound(st, ctx, '12345679'.split(''), 'ziffern'));
+// 보지 않고 머리로 쓰기 (따라 쓰기 없이) — 거꾸로 쓰기 쉬운 글자·숫자만
+act('kopf', 'spiegel', 'Aus dem Kopf schreiben', '안 보고 쓰기 (거꾸로 쓰기 쉬운 글자)', 4, (st, ctx) => writeRound(st, ctx, pickW(mirrorChars(), x => 'sp:' + x, ctx), 'spiegel', { memory: true }));
+act('zkopf', 'ziffern', 'Zahlen aus dem Kopf', '안 보고 숫자 쓰기 (2 3 5 6…)', 4, (st, ctx) => writeRound(st, ctx, pickW('12345679'.split(''), x => 'sp:' + x, ctx), 'ziffern', { memory: true }));
 
 /* ───────── 쓰기 칸 (줄공책) ─────────
    trace: 따라 쓰기 (초록 점에서 시작, 화살표 방향) / free: 혼자 쓰기 */
@@ -982,10 +1040,10 @@ function inkSVG(inks, h = 70) {
 }
 
 /* 쓰기 한 글자: 보기 → 따라 쓰기 → 혼자 쓰기 (거울 글씨·줄 맞춤 확인) */
-async function writeRound(st, ctx, ch, topic) {
+async function writeRound(st, ctx, ch, topic, o = {}) {
   const tok = ctx.tok;
   st.innerHTML = `<div class="write"><div class="wbox"></div><div class="side">
-    <div class="steps"><span class="on" data-s="0"><i>1</i>Nachspuren</span><span data-s="1"><i>2</i>Alleine schreiben</span></div>
+    <div class="steps">${o.memory ? '<span class="on"><i>1</i>Aus dem Kopf</span>' : '<span class="on" data-s="0"><i>1</i>Nachspuren</span><span data-s="1"><i>2</i>Alleine schreiben</span>'}</div>
     <button class="btn b-show">${I.play} Zeigen</button>
     <button class="btn b-undo" hidden>${I.undo} Zurück</button>
     <button class="btn b-clear" hidden>${I.erase} Löschen</button>
@@ -996,8 +1054,9 @@ async function writeRound(st, ctx, ch, topic) {
   const steps = st.querySelectorAll('.steps span');
   const setFb = (cls, html) => { fb.className = 'fb ' + (cls || ''); fb.innerHTML = html || ''; };
 
-  // 1) 따라 쓰기
+  // 1) 따라 쓰기 (머리로 쓰기에서는 건너뜀)
   let pad;
+  if (!o.memory) {
   await new Promise(res => {
     pad = makePad(box, { mode: 'trace', ch, onDone: () => { SFX.tada(); setFb('ok', `<b>${praise()}</b>`); later(tok, res, 900); } });
     bShow.onclick = () => { pad.play(); };
@@ -1007,11 +1066,12 @@ async function writeRound(st, ctx, ch, topic) {
   if (!alive(tok)) return null;
   pad.destroy(); setFb();
   steps[0].className = 'ok'; steps[1].className = 'on';
+  }
 
   // 2) 혼자 쓰기
   pad = makePad(box, { mode: 'free', ch, onInk: () => { bDone.hidden = false; } });
   bClear.hidden = bUndo.hidden = false; bDone.hidden = true;
-  const sp2 = () => say(`Jetzt alleine: ${spoken(ch)}. Schreib ${/\d/.test(ch) ? 'sie' : 'es'} auf die Linie.`);
+  const sp2 = () => o.memory ? say(`Schreib ${spoken(ch)} aus dem Kopf.`) : say(`Jetzt alleine: ${spoken(ch)}. Schreib ${/\d/.test(ch) ? 'sie' : 'es'} auf die Linie.`);
   ctx.spk(sp2); sp2();
   bShow.onclick = () => { pad.ghost(.5); bShow.disabled = true; setTimeout(() => { pad.ghost(0); bShow.disabled = false; }, 1600); ctx.hinted = true; };
   bClear.onclick = () => { pad.clear(); bDone.hidden = true; setFb(); };
