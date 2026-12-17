@@ -344,19 +344,41 @@
     ['Nase', '👃'], ['Hose', '👖'], ['Hund', '🐕'], ['Sonne', '☀️'], ['Maus', '🐭'], ['Haus', '🏠'],
     ['Nest', '🪺'], ['Ente', '🦆'], ['Insel', '🏝️'], ['Uhr', '⌚'], ['Hut', '🎩'], ['Hase', '🐰'], ['Mond', '🌙'],
     ['Wal', '🐳'], ['Wolle', '🧶'], ['Wasser', '💧'], ['Wolke', '☁️'], ['Wurm', '🪱'], ['Wurst', '🌭'], ['Wecker', '⏰'],
+    ['Auto', '🚗'], ['Eule', '🦉'], ['Turm', '🗼'], ['Mauer', '🧱'], ['Torte', '🎂'], ['Kamel', '🐫'], ['Ananas', '🍍'], ['Ampel', '🚦'],
   ];
   // 음절 낱말 (Fibel처럼 '-'로 나눔). 손뼉 치기·음절 색깔 읽기·받아쓰기
   const SILBEN = [
-    ['Ball', '⚽'], ['Bus', '🚌'], ['Maus', '🐭'], ['Haus', '🏠'], ['Eis', '🍦'], ['Hut', '🎩'], ['Mond', '🌙'], ['Hund', '🐕'], ['Uhr', '⌚'], ['Tor', '🥅'], ['Ast', '🌿'], ['Nest', '🪺'], ['Wal', '🐳'], ['Wurm', '🪱'], ['Wurst', '🌭'],
+    ['Ball', '⚽'], ['Bus', '🚌'], ['Maus', '🐭'], ['Haus', '🏠'], ['Eis', '🍦'], ['Hut', '🎩'], ['Mond', '🌙'], ['Hund', '🐕'], ['Uhr', '⌚'], ['Tor', '🥅'], ['Ast', '🌿'], ['Nest', '🪺'], ['Wal', '🐳'], ['Wurm', '🪱'], ['Wurst', '🌭'], ['Turm', '🗼'],
     ['Ma-ma', '👩'], ['O-ma', '👵'], ['Ro-se', '🌹'], ['Lö-we', '🦁'], ['Na-se', '👃'], ['Ho-se', '👖'], ['Ha-se', '🐰'], ['E-sel', '🫏'], ['La-ma', '🦙'], ['Son-ne', '☀️'], ['En-te', '🦆'],
-    ['Tas-se', '☕'], ['Rat-te', '🐀'], ['Ei-mer', '🪣'], ['Lei-ter', '🪜'], ['Rol-ler', '🛴'], ['Tel-ler', '🍽️'], ['In-sel', '🏝️'], ['Was-ser', '💧'], ['Wol-le', '🧶'], ['Wol-ke', '☁️'], ['We-cker', '⏰'], ['Ba-na-ne', '🍌'], ['Sa-lat', '🥗'], ['Ap-fel', '🍎'], ['Bir-ne', '🍐'], ['Dra-che', '🐉'], ['Ti-ger', '🐯'], ['Pin-sel', '🖌️'],
+    ['Tas-se', '☕'], ['Rat-te', '🐀'], ['Ei-mer', '🪣'], ['Lei-ter', '🪜'], ['Rol-ler', '🛴'], ['Tel-ler', '🍽️'], ['In-sel', '🏝️'], ['Was-ser', '💧'], ['Wol-le', '🧶'], ['Wol-ke', '☁️'], ['We-cker', '⏰'], ['Au-to', '🚗'], ['Eu-le', '🦉'], ['Mau-er', '🧱'], ['Tor-te', '🎂'], ['Ka-mel', '🐫'], ['Am-pel', '🚦'], ['Ba-na-ne', '🍌'], ['Sa-lat', '🥗'], ['Ap-fel', '🍎'], ['Bir-ne', '🍐'], ['Dra-che', '🐉'], ['Ti-ger', '🐯'], ['Pin-sel', '🖌️'],
     ['To-ma-te', '🍅'], ['Ra-ke-te', '🚀'], ['A-mei-se', '🐜'], ['Gi-raf-fe', '🦒'], ['Ze-bra', '🦓'], ['Zi-tro-ne', '🍋'], ['Ba-na-ne', '🍌'], ['Te-le-fon', '☎️'],
     ['E-le-fant', '🐘'], ['Me-lo-ne', '🍉'], ['Schne-cke', '🐌'], ['Pa-pa-gei', '🦜'], ['Kro-ko-dil', '🐊'], ['A-na-nas', '🍍'], ['Hub-schrau-ber', '🚁'],
   ].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);
+  // Lautkugeln: 낱말을 소리(Laut)로 나눔 — 한 칸 = 한 소리 (sch, au, ei, eu, ss, nn, ll 은 한 소리).
+  // * = 잘 안 들려서 빠뜨리기 쉬운 소리 (모음 뒤 r, -el 의 e). 학교: Torte 5, Ampel 5 를 4로 셈 (2026-12-17)
+  const LAUTE = [
+    ['T o r* t e', '🎂'], ['A m p e* l', '🚦'], ['K a m e l', '🐫'], ['W o l k e', '☁️'], ['S a l a t', '🥗'], ['R a k e t e', '🚀'],
+    ['A n a n a s', '🍍'], ['T o m a t e', '🍅'], ['R o s e', '🌹'], ['E s e* l', '🫏'], ['I g e* l', '🦔'], ['I n s e* l', '🏝️'],
+    ['G a b e* l', '🍴'], ['K e r* z e', '🕯️'], ['G u r* k e', '🥒'], ['W u r* s t', '🌭'], ['W u r* m', '🪱'], ['T u r* m', '🗼'],
+    ['B i r* n e', '🍐'], ['M au s', '🐭'], ['Au t o', '🚗'], ['Eu l e', '🦉'], ['Ei s', '🍦'], ['M o n d', '🌙'], ['H u n d', '🐕'],
+    ['N e s t', '🪺'], ['E n t e', '🦆'], ['S o nn e', '☀️'], ['T a ss e', '☕'], ['F i sch', '🐟'], ['L a m a', '🦙'], ['O m a', '👵'],
+    ['S o f a', '🛋️'], ['H u t', '🎩'], ['N a s e', '👃'], ['L ö w e', '🦁'], ['U f o', '🛸'], ['W a l', '🐳'], ['M e l o n e', '🍉'],
+    ['T u l p e', '🌷'], ['B a n a n e', '🍌'], ['Z e b r a', '🦓'], ['B u s', '🚌'], ['M au e r', '🧱'],
+  ];
+  // 낱말 끝: -e / -er / -el (학교: Wolke → Wolker, Kamel 끝에 글자 하나 더)
+  const ENDUNG = {
+    e: [['Wolke', '☁️'], ['Rakete', '🚀'], ['Tomate', '🍅'], ['Rose', '🌹'], ['Nase', '👃'], ['Sonne', '☀️'], ['Ente', '🦆'], ['Torte', '🎂'],
+      ['Tasse', '☕'], ['Eule', '🦉'], ['Birne', '🍐'], ['Gurke', '🥒'], ['Kerze', '🕯️'], ['Löwe', '🦁'], ['Banane', '🍌'], ['Melone', '🍉'], ['Raupe', '🐛']],
+    er: [['Tiger', '🐯'], ['Eimer', '🪣'], ['Leiter', '🪜'], ['Teller', '🍽️'], ['Roller', '🛴'], ['Wasser', '💧'], ['Wecker', '⏰'], ['Mauer', '🧱'],
+      ['Anker', '⚓'], ['Hammer', '🔨'], ['Feuer', '🔥'], ['Messer', '🔪']],
+    el: [['Ampel', '🚦'], ['Kamel', '🐫'], ['Esel', '🫏'], ['Igel', '🦔'], ['Insel', '🏝️'], ['Apfel', '🍎'], ['Löffel', '🥄'], ['Gabel', '🍴'],
+      ['Würfel', '🎲'], ['Nudel', '🍝'], ['Pinsel', '🖌️'], ['Vogel', '🐦'], ['Muschel', '🐚'], ['Spiegel', '🪞'], ['Schlüssel', '🔑']],
+  };
+  const lautOf = raw => raw.split(' ').map(x => ({ l: x.replace('*', ''), leise: x.endsWith('*') }));
   const sylOf = w => w.split('-');
   const wordOf = w => w.replace(/-/g, '');
   const lettersOf = w => [...w.toLowerCase().replace(/[^a-zäöüß]/g, '')];
 
-  const API = { LINES, GLYPHS, group, MIRP, SILBEN, sylOf, wordOf, ANLAUT, REIME, LESEN, arc, cat, plen, resample, resampleN, partial, dtw, traceJudge, freeJudge, placement, normPts, chamfer, isSym, tallyKind, lettersOf, FREE_OK };
+  const API = { LINES, GLYPHS, group, MIRP, SILBEN, LAUTE, ENDUNG, lautOf, sylOf, wordOf, ANLAUT, REIME, LESEN, arc, cat, plen, resample, resampleN, partial, dtw, traceJudge, freeJudge, placement, normPts, chamfer, isSym, tallyKind, lettersOf, FREE_OK };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else G.CORE = API;
 })(typeof window !== 'undefined' ? window : globalThis);

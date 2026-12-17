@@ -73,6 +73,7 @@ const SYL = {
   'Zi-tro-ne': 'tsˈɪ trˈoː nə', 'Te-le-fon': 'tˈeː lˈeː fˈoːn', 'E-le-fant': 'ˈeː lˈeː fˈant', 'Me-lo-ne': 'mˈeː lˈoː nə', 'Schne-cke': 'ʃnˈɛ kə',
   'Pa-pa-gei': 'pˈɑ pˈɑ ɡˈaɪ', 'Kro-ko-dil': 'krˈoː kˈoː dˈiːl', 'A-na-nas': 'ˈɑ nˈɑ nˈas', 'Hub-schrau-ber': 'hˈuːp ʃrˈaʊ bɜ',
   'Was-ser': 'vˈas sɜ', 'Wol-le': 'vˈɔl lə', 'Wol-ke': 'vˈɔl kə', 'We-cker': 'vˈɛ kɜ',
+  'Au-to': 'ˈaʊ toː', 'Eu-le': 'ˈɔø lə', 'Mau-er': 'mˈaʊ ɜ', 'Tor-te': 'tˈɔɾ tə', 'Ka-mel': 'kˈa mˈeːl', 'Am-pel': 'ˈam pəl',
 };
 
 function lines() {
@@ -88,6 +89,8 @@ function lines() {
   C.REIME.flat().forEach(x => words.add(x[0]));
   C.LESEN.forEach(x => words.add(x[0]));
   C.SILBEN.forEach(x => words.add(C.wordOf(x[0])));
+  C.LAUTE.forEach(x => words.add(C.lautOf(x[0]).map(y => y.l).join('')));
+  Object.values(C.ENDUNG).flat().forEach(x => words.add(x[0]));
   words.forEach(w => add(w));
   for (const [l, ws] of Object.entries(C.ANLAUT)) {
     add(`Was fängt mit ${l.toUpperCase()} an?`);
@@ -104,6 +107,7 @@ function lines() {
     }
   }
   range(2, 4).forEach(n => add(`${n} Silben!`));
+  for (const [raw] of C.LAUTE) { const ls = C.lautOf(raw); add(`${ls.map(y => y.l).join('')} hat ${ls.length} Laute.`); }
 
   // 3) 글자·숫자
   for (const l of 'abcdefghijklmnopqrstuvwxyzäöü') {

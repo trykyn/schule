@@ -40,6 +40,20 @@
   .d2-zw .wbox::before { display: none; }
   .d2-zw .wbox { place-items: center; }
   .d2-bd .gl { color: var(--ink); }
+  .d2-lk { display: flex; flex-direction: column; align-items: center; gap: 24px; width: 100%; }
+  .d2-kbox { display: flex; gap: min(12px, 1.4vw); padding: 20px min(24px, 2.4vw) 10px; max-width: 100%; border: 3px solid #4A433C; border-radius: 22px; background: var(--paper); }
+  .d2-kug { -webkit-appearance: none; appearance: none; background: none; border: 0; padding: 0; width: min(80px, 9.6vw); display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+  .d2-kug i { width: min(70px, 8.4vw); height: min(70px, 8.4vw); border-radius: 50%; border: 3px solid #6E6259; background: #fff; transition: background .12s, border-color .12s; }
+  .d2-kug.on i { background: #4A433C; border-color: #26231F; }
+  .d2-kbox.ok .d2-kug.on i { background: var(--ok); border-color: var(--ok); }
+  .d2-kug.leise i { box-shadow: 0 0 0 6px var(--sun); }
+  .d2-kug b { height: 52px; font-family: Andika, sans-serif; font-size: 44px; line-height: 52px; font-weight: 400; color: var(--ink); }
+  .d2-kug.shown b { animation: pop .3s cubic-bezier(.2,1.6,.4,1) both; }
+  .d2-kug.leise b { color: #C2410C; }
+  .d2-stem { display: flex; align-items: flex-end; justify-content: center; }
+  .d2-gap { display: inline-block; min-width: 1.6em; margin-left: 4px; border-bottom: 5px solid var(--c); text-align: left; }
+  .d2-gap.f { border-color: var(--ok); color: var(--ok); animation: pop .3s cubic-bezier(.2,1.6,.4,1) both; }
+  .d2-end { font-family: Andika, sans-serif; font-size: 64px; line-height: 1; }
   </style>`);
 
   // 음절로 끊어 말하기: 'Ba, na, ne' 를 한 번에 (녹음은 tools/voice-lines.js 의 SYL)
@@ -70,11 +84,13 @@
     silbenlesen: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M5 14h11M23 14h12" stroke="${K}"/><path d="M5 20q5.5 8 11 0" stroke="${K}"/><path d="M23 20q6 8 12 0" stroke="${ACC}"/><path d="M8 32h24" stroke="#C9D3E3" stroke-width="1.6"/></svg>`,
     diktat: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15q-3 5 0 10M4.5 12q-4.5 8 0 16" stroke="${K}"/><rect x="15" y="10" width="20" height="21" rx="3.5" stroke="${K}"/>${glyphIcon('a', 21.5, 7.5, .3, '', ACC)}</svg>`,
     zeile: `<svg viewBox="0 0 40 40" fill="none"><path d="M2 22h36M2 31h36" stroke="#C9D3E3" stroke-width="1.5"/>${glyphIcon('e', 4, 13, .3)}${glyphIcon('e', 15, 13, .3)}${glyphIcon('e', 26, 13, .3, '', ACC)}</svg>`,
+    lautkugeln: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2"><rect x="2.5" y="12" width="35" height="16" rx="4" stroke="${K}"/><circle cx="10" cy="20" r="4" fill="${K}" stroke="${K}"/><circle cx="20" cy="20" r="4" fill="${K}" stroke="${K}"/><circle cx="30" cy="20" r="4" fill="${ACC}" stroke="${ACC}"/></svg>`,
+    endung: `<svg viewBox="0 0 40 40" fill="none"><path d="M3 31h14" stroke="${K}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.5 3.5"/><path d="M21 31h16" stroke="${ACC}" stroke-width="2.6" stroke-linecap="round"/>${glyphIcon('e', 22, 9, .32, '', ACC)}</svg>`,
     bdpq: `<svg viewBox="0 0 40 40"><path d="M20 4v32" stroke="#B9AF9E" stroke-width="1.6" stroke-dasharray="2.5 3"/>${glyphIcon('b', 5, 6, .42)}${glyphIcon('d', 23, 6, .42, '', ACC)}</svg>`,
   });
   Object.assign(ITEM_KO_X, {
     sil: v => `음절 세기 ${v}`, sl: v => `음절 읽기 ${v}`, dik: v => `받아쓰기 ${v}`,
-    zeile: v => `한 줄 쓰기 ${v}`, bdpq: v => `b·d·p·q 구별 ${v}`,
+    zeile: v => `한 줄 쓰기 ${v}`, lk: v => `소리 세기 ${v}`, end: v => `낱말 끝 ${v}`, bdpq: v => `b·d·p·q 구별 ${v}`,
   });
 
   /* ───── 거울 탐정: b d p q B D P ─────
@@ -242,6 +258,72 @@
       else slow();
     }));
   }));
+
+  /* ───── Lautkugeln: 소리(Laut)마다 동그라미 하나 칠하기 (학교 'Male die Lautkugeln an') ───── */
+  const LEISE = { r: 'Hör genau hin: Das R hört man nur leise. Aber es ist da!', e: 'Hör genau hin: Das E vor dem L hört man kaum. Aber es ist da!' };
+  const lautWord = raw => C.lautOf(raw).map(x => x.l).join('');
+  act('lautkugeln', 'laute', 'Lautkugeln', '소리 수만큼 동그라미 칠하기', 6, (st, ctx) => new Promise(res => {
+    const tok = ctx.tok, MAX = 7;
+    const [raw, e] = pickW(C.LAUTE, x => 'lk:' + lautWord(x[0]), ctx);
+    const ls = C.lautOf(raw), w = lautWord(raw), n = ls.length, key = 'lk:' + w;
+    st.innerHTML = `<div class="d2-lk">
+      <div class="d2-head"><div class="bigpic">${e}</div><button class="d2-hear chunky" aria-label="noch einmal hören">${I.spk}</button></div>
+      <div class="d2-kbox">${Array.from({ length: MAX }, (_, i) => `<button class="d2-kug" data-i="${i}"><i></i><b></b></button>`).join('')}</div>
+      <div class="rowbtns"><button class="btn b-un">${I.undo} Zurück</button><button class="btn main b-ok">${I.check} Fertig</button></div></div>`;
+    const box = st.querySelector('.d2-kbox'), kugs = [...st.querySelectorAll('.d2-kug')];
+    const slow = () => SYL[w] && C.sylOf(SYL[w]).length > 1 ? say(...sylSpeech(C.sylOf(SYL[w]))) : say(w);
+    const sp = () => say(w, 400, 'Sprich das Wort ganz langsam. Male für jeden Laut eine Kugel an.');
+    ctx.spk(sp); sp();
+    st.querySelector('.d2-hear').onclick = () => { hush(); slow(); };
+    let k = 0, first = true, tries = 0, lock = false;
+    const draw = () => kugs.forEach((b, i) => b.classList.toggle('on', i < k));
+    // 빈 동그라미를 누르면 왼쪽부터 하나씩 칠함, 칠한 것을 누르면 거기서부터 지움
+    kugs.forEach((b, i) => b.addEventListener('click', () => {
+      if (lock) return;
+      if (i < k) k = i; else if (k < MAX) k++;
+      SFX.tap(); draw();
+    }));
+    st.querySelector('.b-un').onclick = () => { if (!lock && k) { k--; draw(); } };
+    const reveal = () => {
+      k = n; draw();
+      ls.forEach((x, i) => setTimeout(() => { const b = kugs[i]; b.querySelector('b').textContent = x.l; b.classList.add('shown'); if (x.leise) b.classList.add('leise'); }, i * 220));
+    };
+    const done = ok => { rec('laute', key, ok); res(ok); };
+    st.querySelector('.b-ok').onclick = () => {
+      if (lock) return;
+      if (!k) { say('Male zuerst die Kugeln an!'); return; }
+      hush();
+      if (k === n) {
+        lock = true; SFX.ok(); reveal(); box.classList.add('ok');
+        say(praise(), 300, w);
+        later(tok, () => done(first), 2400 + n * 220);
+        return;
+      }
+      first = false; tries++; SFX.no();
+      const quiet = ls.find(x => x.leise);
+      if (tries >= 2) {
+        lock = true; reveal();
+        say(`${w} hat ${n} Laute.`, 300, ...(quiet ? [LEISE[quiet.l.toLowerCase()]] : []));
+        later(tok, () => done(false), 3800 + n * 220);
+        return;
+      }
+      if (k < n && quiet && n - k === 1) say('Da fehlt noch ein Laut.', 300, LEISE[quiet.l.toLowerCase()], 300, 'Versuch es noch einmal.');
+      else say(k < n ? (n - k === 1 ? 'Da fehlt noch ein Laut.' : 'Da fehlen noch Laute.') : 'Das sind zu viele Kugeln.', 300, 'Hör genau hin:', 200, w, 300, 'Versuch es noch einmal.');
+    };
+  }));
+
+  /* ───── Wie hört es auf? 낱말 끝 -e / -er / -el (Wolke ≠ Wolker) ───── */
+  act('endung', 'laute', 'Wie hört es auf?', '낱말 끝: -e, -er, -el', 6, async (st, ctx) => {
+    const all = Object.entries(C.ENDUNG).flatMap(([end, ws]) => ws.map(([w, e]) => ({ w, e, end })));
+    const it = pickW(all, x => 'end:' + x.w, ctx), stem = it.w.slice(0, -it.end.length);
+    const opts = shuffle(['e', 'er', 'el']).map(x => ({ html: `<span class="d2-end">${x}</span>`, ok: x === it.end }));
+    const first = await ask(st, ctx, {
+      top: `<div class="bigpic">${it.e}</div><div class="word d2-stem">${esc(stem)}<span class="d2-gap"></span></div>`, opts, cols: 3,
+      speak: () => say(it.w, 400, 'Wie hört das Wort auf?'),
+      onRight: () => { const g = st.querySelector('.d2-gap'); g.textContent = it.end; g.classList.add('f'); say(it.w); },
+      onWrong: () => say('Hör genau hin:', 200, it.w), wait: 1900 });
+    rec('laute', 'end:' + it.w, first); return first;
+  });
 
   /* ───── Zeile schreiben: 같은 글자를 한 줄에 3–4번 (크기·바닥줄·간격이 고른지) ───── */
   function linePad(host, o) {

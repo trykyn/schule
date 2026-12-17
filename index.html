@@ -372,8 +372,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ───────── 기록 (이 아이패드 안에만) ───────── */
 const KEY = 'davin-uebt:v1';
 const DEF = {
-  learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e', 'w'],   // 학교에서 배운 순서 (12월: W까지)
-  weak: ['e', 's', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
+  learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e', 'w', 'u'],   // 학교에서 배운 순서 (12월: U까지)
+  weak: ['e', 's', 'S', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
   focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, zehn: 1, zahlen: 0, rechnen: 0 },
   pen: false, blocks: 4,
   stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {}, rate: .9, voice: '',
@@ -396,6 +396,16 @@ function load() {
     fix.push('1207w');
     if (!o.learned.includes('w')) o.learned.push('w');
     o.miss['w:w'] = Math.max(o.miss['w:w'] || 0, 1); o.miss['w:W'] = Math.max(o.miss['w:W'] || 0, 1);   // 새 글자라 쓰기에 조금 더 자주
+    o.day = null;
+  }
+  if (!fix.includes('1217u')) {   // 2026-12-17 엄마: U 진도 + 학교 시험지 (Salat의 S 거꾸로, Wolker, Kamel+글자, Lautkugeln Torte·Ampel 하나 모자람)
+    fix.push('1217u');
+    if (!o.learned.includes('u')) o.learned.push('u');
+    if (!o.weak.includes('S')) o.weak.push('S');
+    const bump = (k, v) => { o.miss[k] = Math.max(o.miss[k] || 0, v); };
+    bump('w:u', 1); bump('w:U', 1); bump('w:S', 2); bump('sp:S', 2);
+    bump('lk:Torte', 2); bump('lk:Ampel', 2); bump('lk:Ananas', 1); bump('lk:Kamel', 1);
+    bump('end:Wolke', 2); bump('end:Kamel', 2); bump('end:Ampel', 1);
     o.day = null;
   }
   return o;
@@ -692,6 +702,7 @@ const TOPICS = {
   buchst: { de: 'Buchstaben', ko: '글자 알기·읽기', g: 'de', acts: [['lesen', 3], ['finden', 3], ['gross', 4]] },
   schreiben: { de: 'Schön schreiben', ko: '글씨 예쁘게', g: 'de', acts: [['schreiben', 2], ['zeile', 1]] },
   silben: { de: 'Silben und Wörter', ko: '음절·받아쓰기', g: 'de', acts: [['silben', 4], ['silbenlesen', 3], ['diktat', 3]] },
+  laute: { de: 'Laute hören', ko: '소리 개수(Lautkugeln)·낱말 끝 -e/-er/-el (학교에서 틀린 것)', g: 'de', acts: [['lautkugeln', 5], ['endung', 5]] },
   spiegel: { de: 'Spiegel-Buchstaben', ko: '거꾸로 쓰는 글자 (e, s…)', g: 'de', acts: [['spiegel', 5], ['bdpq', 5]] },
   ziffern: { de: 'Ziffern', ko: '숫자 쓰기·거꾸로 숫자', g: 'ma', acts: [['ziffern', 2], ['zspiegel', 5]] },
   formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3], ['muster', 5], ['geobrett', 3]] },
