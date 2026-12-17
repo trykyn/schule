@@ -374,7 +374,7 @@ const KEY = 'davin-uebt:v1';
 const DEF = {
   learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e', 'w', 'u'],   // 학교에서 배운 순서 (12월: U까지)
   weak: ['e', 's', 'S', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
-  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, zehn: 1, zahlen: 0, rechnen: 0 },
+  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, laute: 1, zehn: 1, zahlen: 0, rechnen: 0 },
   pen: false, blocks: 4,
   stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {}, rate: .9, voice: '',
 };
@@ -408,6 +408,7 @@ function load() {
     bump('end:Wolke', 2); bump('end:Kamel', 2); bump('end:Ampel', 1);
     o.day = null;
   }
+  if (!fix.includes('1217f')) { fix.push('1217f'); o.day = null; }   // Laute hören 을 오늘의 복습에 넣은 뒤 다시 짜기
   return o;
 }
 let S = load();
