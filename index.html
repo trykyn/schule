@@ -406,9 +406,8 @@ function load() {
     bump('w:u', 1); bump('w:U', 1); bump('w:S', 2); bump('sp:S', 2);
     bump('lk:Torte', 2); bump('lk:Ampel', 2); bump('lk:Ananas', 1); bump('lk:Kamel', 1);
     bump('end:Wolke', 2); bump('end:Kamel', 2); bump('end:Ampel', 1);
-    o.day = null;
+    // 오늘의 복습은 그대로 두기 (다빈이 하던 중) — 내일 새로 짤 때 Laute hören 이 맨 앞에 들어감
   }
-  if (!fix.includes('1217f')) { fix.push('1217f'); o.day = null; }   // Laute hören 을 오늘의 복습에 넣은 뒤 다시 짜기
   return o;
 }
 let S = load();
