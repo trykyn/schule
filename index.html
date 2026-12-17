@@ -1083,10 +1083,12 @@ async function writeRound(st, ctx, ch, topic, o = {}) {
     tries++;
     const j = C.freeJudge(pad.inks, ch);
     if (j.shape === 'ok') {
-      const p = j.place, onLine = p.base === 'ok' && p.size === 'ok';
-      let tip = '';
+      const p = j.place, noBar = ch === '7' && pad.inks.length < 2;   // 독일식 7: 가운데 짝대기
+      const onLine = p.base === 'ok' && p.size === 'ok' && !noBar;
+      let tip = noBar ? 'Vergiss den Strich in der Mitte nicht!' : '';
       const desc = C.GLYPHS[ch].y1 > 80;   // p, q: 아래 칸까지 내려가는 글자
-      if (p.base === 'low') tip = desc ? 'Schreib unten nur bis zur untersten Linie.' : 'Schreib unten nur bis zur dicken Linie.';
+      if (tip) ;
+      else if (p.base === 'low') tip = desc ? 'Schreib unten nur bis zur untersten Linie.' : 'Schreib unten nur bis zur dicken Linie.';
       else if (p.base === 'high') tip = desc ? 'Der Strich geht bis ganz nach unten.' : 'Schreib unten bis genau auf die dicke Linie.';
       else if (p.size === 'big') tip = C.GLYPHS[ch].k === 'x' ? 'Ein bisschen kleiner: nur so hoch wie das gelbe Band.' : 'Ein bisschen kleiner.';
       else if (p.size === 'small') tip = C.GLYPHS[ch].k === 'x' ? 'Ein bisschen größer: so hoch wie das gelbe Band.' : 'Ein bisschen größer: bis ganz oben.';
