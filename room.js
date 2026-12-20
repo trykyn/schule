@@ -67,8 +67,9 @@
     tisch: { cat: 'moebel', box: [116, 232, 108, 104], de: 'Ein Tisch oder eine Kiste' },
     pflanze: { cat: 'deko', box: [18, 180, 86, 160], de: 'Eine Pflanze' },
     teppich: { cat: 'deko', box: [176, 316, 268, 92], de: 'Ein Teppich', round: true },
+    geschenk: { cat: 'deko', box: [24, 340, 112, 74], de: 'Ein Geschenk', opt: true },   // opt: 빈 자리 표시 없음 (Advent에서만 삼)
   };
-  const ORDER = ['fenster', 'bild', 'regal', 'lampe', 'teppich', 'pflanze', 'tisch', 'bett'];
+  const ORDER = ['fenster', 'bild', 'regal', 'lampe', 'teppich', 'pflanze', 'tisch', 'bett', 'geschenk'];
   // Mimi가 입는 자리 (아이콘용 보기 칸, Mimi 그림 120×130 안)
   const WSLOTS = { kopf: '22 -16 76 54', gesicht: '24 38 72 30', hals: '30 72 60 42', hand: '80 -14 50 120' };
 
@@ -162,12 +163,86 @@
     { id: 'a_stab', cat: 'kleid', slot: 'hand', de: 'Zauberstab', ko: '요술 지팡이', p: 9, vb: '82 50 44 54', svg:
       `<path d="M90 100L105 72" stroke="${K}" stroke-width="4.5" stroke-linecap="round"/><path d="M91.5 97L103 75" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="${starPath(107, 66, 10, 4.3)}" fill="${YEL}" ${ln(2.2)}/><path d="M118 54l3-3M96 56l-3-3M121 70h4" ${ln(1.8)}/>` },
   ];
+  /* ── Advent (크리스마스 세트): 있던 자리에 들어가는 물건 + 선물 자리 ── */
+  const snow = pts => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('');
+  ITEMS.push(
+    { id: 'x_baum', cat: 'deko', slot: 'pflanze', de: 'Weihnachtsbaum', tab: 'fest', ko: '크리스마스트리', p: 12, svg:
+      `<rect x="55" y="296" width="12" height="16" fill="${WOOD_D}" ${ln(2.5)}/>
+       <path d="M61 238L22 300H100Z" fill="#4E9A5E" ${ln()}/><path d="M61 212L30 262H92Z" fill="#5FAF6F" ${ln()}/><path d="M61 190L38 228H84Z" fill="#6FBF7E" ${ln()}/>
+       <path d="M40 286q21 8 46-6M44 252q17 7 36-4" fill="none" stroke="${YEL}" stroke-width="2.6" stroke-linecap="round"/>
+       <circle cx="48" cy="270" r="4.5" fill="${RED}" ${ln(1.8)}/><circle cx="76" cy="292" r="4.5" fill="${BLUE}" ${ln(1.8)}/><circle cx="74" cy="240" r="4" fill="${YEL}" ${ln(1.8)}/><circle cx="52" cy="236" r="3.6" fill="${BLUE}" ${ln(1.8)}/><circle cx="62" cy="210" r="3.6" fill="${RED}" ${ln(1.8)}/><circle cx="34" cy="294" r="4" fill="${YEL}" ${ln(1.8)}/>
+       <path d="${starPath(61, 186, 12, 5)}" fill="${YEL}" ${ln(2.2)}/>
+       <path d="M40 310H82L77 336H45Z" fill="${RED}" ${ln()}/><path d="M42 318H80" stroke="#fff" stroke-width="3"/>` },
+    { id: 'x_fenster', cat: 'deko', slot: 'fenster', de: 'Schneefenster', tab: 'fest', ko: '눈 오는 창문', p: 8, svg:
+      win('#3F5A94', `${snow([[64, 66, 2.6], [88, 80, 2], [120, 64, 2.4], [146, 84, 2.6], [72, 104, 2.2], [98, 118, 2.6], [134, 108, 2], [116, 92, 1.8], [62, 128, 2], [150, 126, 2.4]])}
+        <path d="M52 138q28-12 53-4q28-12 53-2v24H52z" fill="#fff" ${ln(2)}/><circle cx="134" cy="128" r="7" fill="#fff" ${ln(1.8)}/><circle cx="134" cy="116" r="5" fill="#fff" ${ln(1.8)}/><path d="M134 116l6 1.5-6 1.5z" fill="#F08A3C"/>`) +
+      curtains(GRN, `<g fill="#fff"><circle cx="54" cy="70" r="3"/><circle cx="62" cy="104" r="3"/><circle cx="52" cy="140" r="3"/><circle cx="156" cy="72" r="3"/><circle cx="148" cy="108" r="3"/><circle cx="158" cy="146" r="3"/></g>`) },
+    { id: 'x_stern', cat: 'deko', slot: 'lampe', de: 'Weihnachtsstern', tab: 'fest', ko: '별 장식', p: 6, svg:
+      `<path d="M335 0v32" ${ln(2.5)}/><circle cx="335" cy="64" r="40" fill="${YEL_L}" opacity=".35"/><path d="${starPath(335, 66, 32, 14)}" fill="${YEL}" ${ln()}/><path d="${starPath(335, 66, 14, 6)}" fill="${YEL_L}"/>` },
+    { id: 'x_advent', cat: 'moebel', slot: 'tisch', de: 'Adventskranz', tab: 'fest', ko: '대림절 초 화환', p: 8, svg:
+      `<rect x="165" y="280" width="10" height="46" fill="${WOOD_D}" ${ln()}/><ellipse cx="170" cy="330" rx="24" ry="6" fill="${WOOD_D}" ${ln()}/><ellipse cx="170" cy="280" rx="50" ry="11" fill="${WOOD}" ${ln()}/>
+       ${[146, 161, 179, 194].map((x, i) => `<rect x="${x - 4}" y="${i % 3 ? 244 : 248}" width="8" height="${i % 3 ? 28 : 24}" rx="2" fill="${RED}" ${ln(2.2)}/><path d="M${x} ${i % 3 ? 232 : 236}q-5 7 0 10q5-3 0-10z" fill="${YEL}" ${ln(1.6)}/>`).join('')}
+       <ellipse cx="170" cy="272" rx="38" ry="10" fill="#5FAF6F" ${ln()}/><ellipse cx="170" cy="271" rx="20" ry="4" fill="${WOOD}" ${ln(2)}/>
+       <circle cx="138" cy="274" r="3" fill="${RED}"/><circle cx="160" cy="280" r="3" fill="${RED}"/><circle cx="186" cy="279" r="3" fill="${RED}"/><circle cx="202" cy="272" r="3" fill="${RED}"/>` },
+    { id: 'x_bild', cat: 'deko', slot: 'bild', de: 'Schneemann', tab: 'fest', ko: '눈사람 그림', p: 5, svg:
+      frame(`<rect x="217" y="63" width="66" height="54" fill="#DDEEFF"/>${snow([[226, 72, 1.8], [274, 70, 2], [266, 86, 1.6], [230, 94, 1.6]])}<path d="M217 108q33-8 66 0v9h-66z" fill="#fff"/>
+        <circle cx="250" cy="102" r="12" fill="#fff" ${ln(2)}/><circle cx="250" cy="83" r="8.5" fill="#fff" ${ln(2)}/><rect x="243" y="66" width="14" height="10" fill="${K}"/><rect x="239" y="75" width="22" height="3" fill="${K}"/>
+        <circle cx="247" cy="82" r="1.3" fill="${K}"/><circle cx="253" cy="82" r="1.3" fill="${K}"/><path d="M250 85l7 1.6-7 1.6z" fill="#F08A3C"/><circle cx="250" cy="98" r="1.4" fill="${K}"/><circle cx="250" cy="105" r="1.4" fill="${K}"/>`) },
+    { id: 'x_geschenk', cat: 'deko', slot: 'geschenk', de: 'Geschenk', tab: 'fest', ko: '선물 상자', p: 7, svg:
+      `<rect x="34" y="364" width="52" height="42" rx="3" fill="${RED}" ${ln()}/><rect x="31" y="356" width="58" height="12" rx="3" fill="${RED_D}" ${ln()}/><path d="M60 356v50" stroke="${YEL}" stroke-width="7"/><path d="M60 356v50" fill="none" ${ln(1.5)} stroke-dasharray="0"/>
+       <path d="M60 356c-12-14-24-4-12 0zM60 356c12-14 24-4 12 0z" fill="${YEL}" ${ln(2.2)}/>
+       <rect x="92" y="378" width="36" height="28" rx="3" fill="${BLUE}" ${ln()}/><path d="M92 390h36M110 378v28" stroke="#fff" stroke-width="5"/><path d="M110 378c-8-9-16-2-8 0zM110 378c8-9 16-2 8 0z" fill="#fff" ${ln(2)}/>` },
+    { id: 'x_muetze', cat: 'kleid', slot: 'kopf', de: 'Weihnachtsmütze', tab: 'fest', ko: '산타 모자', p: 7, svg:
+      `<path d="M40 31Q44 2 70 4Q88 6 94 26L86 28Q80 16 76 31Z" fill="${RED}" ${ln(2.5)}/><rect x="36" y="26" width="48" height="10" rx="5" fill="#fff" ${ln(2.5)}/><circle cx="92" cy="28" r="6" fill="#fff" ${ln(2.2)}/>` },
+    { id: 'x_geweih', cat: 'kleid', slot: 'kopf', de: 'Rentiergeweih', tab: 'fest', ko: '사슴뿔 머리띠', p: 9, svg:
+      (() => { const a = 'M46 24L40 4M42 12L32 8M41 7L46 -2M74 24L80 4M78 12L88 8M79 7L74 -2';
+        return `<path d="${a}" fill="none" stroke="${K}" stroke-width="7.5" stroke-linecap="round"/><path d="${a}" fill="none" stroke="#C08A55" stroke-width="4" stroke-linecap="round"/><path d="M38 31Q60 8 82 31" fill="none" stroke="${K}" stroke-width="6.5" stroke-linecap="round"/><path d="M38 31Q60 8 82 31" fill="none" stroke="${RED}" stroke-width="3.5" stroke-linecap="round"/>`; })() },
+  );
+
+  /* ── Freunde: Mimi의 동물 친구 — 저마다 제 자리(FSLOTS)에 살고, 누르면 인사 ── */
+  const spikes = (cx, cy, rx, ry, n) => { let d = ''; for (let i = 0; i <= n; i++) { const a = Math.PI + i * Math.PI / n, r = i % 2 ? 1.28 : 1; d += (i ? 'L' : 'M') + (cx + rx * r * Math.cos(a)).toFixed(1) + ' ' + (cy + ry * r * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+  const FSLOTS = {
+    f_schnecke: { box: [146, 366, 70, 46], dx: -14 }, f_igel: { box: [446, 360, 88, 54] }, f_ente: { box: [532, 344, 64, 68] },
+    f_hase: { box: [186, 316, 58, 96], dx: 12 }, f_frosch: { box: [390, 364, 60, 48] }, f_eule: { box: [500, 6, 84, 76] },
+  };
+  const FORDER = ['f_eule', 'f_hase', 'f_schnecke', 'f_frosch', 'f_igel', 'f_ente'];
+  ITEMS.push(
+    { id: 'fr_schnecke', cat: 'freund', slot: 'f_schnecke', de: 'Schnecke', ko: '달팽이', p: 6, hi: 'Hallo! Ich bin die Schnecke. Ich bin ganz langsam.', svg:
+      `<path d="M150 406q4-12 18-10h34q8 0 10 6l2 4q-2 4-8 4H156q-6 0-6-4z" fill="#E8D6A8" ${ln(2.5)}/><path d="M200 398l4-16M207 399l8-14" ${ln(2.2)}/><circle cx="204" cy="381" r="2.6" fill="${K}"/><circle cx="215" cy="384" r="2.6" fill="${K}"/>
+       <circle cx="178" cy="386" r="17" fill="#F2B36B" ${ln()}/><path d="M178 386a5 5 0 1 1 5 5a10 10 0 1 1-12-12" fill="none" ${ln(2.4)}/><path d="M207 403q3 2 6 0" fill="none" ${ln(1.6)}/>` },
+    { id: 'fr_igel', cat: 'freund', slot: 'f_igel', de: 'Igel', ko: '고슴도치', p: 8, hi: 'Hallo! Ich bin der Igel. Pieks!', svg:
+      `<path d="${spikes(496, 398, 34, 26, 16)}" fill="#7A5A3E" ${ln(2.5)}/><ellipse cx="496" cy="400" rx="30" ry="12" fill="#A07A56" ${ln(2.5)}/>
+       <path d="M476 390q-22 2-26 12q8 6 26 4z" fill="#EBCFA6" ${ln(2.5)}/><circle cx="450" cy="402" r="3.4" fill="${K}"/><circle cx="465" cy="395" r="2.4" fill="${K}"/><circle cx="468" cy="402" r="3" fill="${PINK}" opacity=".8"/>
+       <ellipse cx="478" cy="410" rx="6" ry="3.5" fill="#EBCFA6" ${ln(2)}/><ellipse cx="514" cy="410" rx="6" ry="3.5" fill="#EBCFA6" ${ln(2)}/>` },
+    { id: 'fr_ente', cat: 'freund', slot: 'f_ente', de: 'Ente', ko: '오리', p: 10, hi: 'Quak! Ich bin die Ente. Ich schwimme gern.', svg:
+      `<path d="M546 392q0-14 20-16q20 0 28 10q-2 22-26 22q-22 0-22-16z" fill="${YEL_L}" ${ln()}/><path d="M562 390q12-2 18 8q-12 4-18-8z" fill="${YEL}" ${ln(2.2)}/>
+       <circle cx="552" cy="368" r="13" fill="${YEL_L}" ${ln()}/><path d="M540 368q-10 0-12 5q6 4 13 1z" fill="#F08A3C" ${ln(2.2)}/><circle cx="550" cy="364" r="2.6" fill="${K}"/><circle cx="557" cy="371" r="3" fill="${PINK}" opacity=".7"/>` },
+    { id: 'fr_hase', cat: 'freund', slot: 'f_hase', de: 'Hase', ko: '토끼', p: 12, hi: 'Hallo! Ich bin der Hase. Ich hüpfe gern.', svg:
+      `<ellipse cx="206" cy="336" rx="6.5" ry="18" fill="#fff" ${ln(2.5)} transform="rotate(-8 206 336)"/><ellipse cx="224" cy="336" rx="6.5" ry="18" fill="#fff" ${ln(2.5)} transform="rotate(8 224 336)"/>
+       <ellipse cx="206" cy="337" rx="2.6" ry="11" fill="${PINK}" transform="rotate(-8 206 337)"/><ellipse cx="224" cy="337" rx="2.6" ry="11" fill="${PINK}" transform="rotate(8 224 337)"/>
+       <ellipse cx="215" cy="391" rx="21" ry="17" fill="#fff" ${ln()}/><circle cx="215" cy="364" r="15" fill="#fff" ${ln()}/><circle cx="209" cy="362" r="2.4" fill="${K}"/><circle cx="221" cy="362" r="2.4" fill="${K}"/>
+       <path d="M212.5 368h5l-2.5 3z" fill="${PINK}" ${ln(1.4)}/><circle cx="204" cy="369" r="3" fill="${PINK}" opacity=".7"/><circle cx="226" cy="369" r="3" fill="${PINK}" opacity=".7"/>
+       <ellipse cx="204" cy="406" rx="7" ry="4" fill="#fff" ${ln(2.2)}/><ellipse cx="226" cy="406" rx="7" ry="4" fill="#fff" ${ln(2.2)}/>` },
+    { id: 'fr_frosch', cat: 'freund', slot: 'f_frosch', de: 'Frosch', ko: '개구리', p: 14, hi: 'Quak, quak! Ich bin der Frosch. Ich springe hoch.', svg:
+      `<ellipse cx="398" cy="404" rx="9" ry="5" fill="${GRN}" ${ln(2.2)}/><ellipse cx="442" cy="404" rx="9" ry="5" fill="${GRN}" ${ln(2.2)}/><ellipse cx="420" cy="394" rx="25" ry="15" fill="${GRN}" ${ln()}/>
+       <circle cx="408" cy="378" r="8" fill="${GRN}" ${ln(2.5)}/><circle cx="432" cy="378" r="8" fill="${GRN}" ${ln(2.5)}/><circle cx="408" cy="378" r="4.6" fill="#fff"/><circle cx="432" cy="378" r="4.6" fill="#fff"/><circle cx="409" cy="379" r="2.4" fill="${K}"/><circle cx="433" cy="379" r="2.4" fill="${K}"/>
+       <path d="M408 394q12 8 24 0" fill="none" ${ln(2.2)}/><circle cx="403" cy="392" r="3" fill="${PINK}" opacity=".7"/><circle cx="437" cy="392" r="3" fill="${PINK}" opacity=".7"/>` },
+    { id: 'fr_eule', cat: 'freund', slot: 'f_eule', de: 'Eule', ko: '부엉이', p: 16, hi: 'Huhu! Ich bin die Eule. Ich bin wach in der Nacht.', svg:
+      `<path d="M504 74H580" stroke="${WOOD_D}" stroke-width="6" stroke-linecap="round"/><path d="M504 74H580" fill="none" ${ln(1.5)}/><ellipse cx="574" cy="68" rx="7" ry="3.5" fill="${GRN}" ${ln(1.8)} transform="rotate(-25 574 68)"/><ellipse cx="510" cy="68" rx="7" ry="3.5" fill="${GRN}" ${ln(1.8)} transform="rotate(25 510 68)"/>
+       <path d="M526 22l2-12 8 8M554 22l-2-12-8 8" fill="#B58A63" ${ln(2.4)}/><ellipse cx="540" cy="46" rx="21" ry="26" fill="#B58A63" ${ln()}/><ellipse cx="540" cy="54" rx="12" ry="15" fill="#EBD3AE" ${ln(2)}/>
+       <path d="M533 54l3 3 4-3 4 3 3-3M533 62l3 3 4-3 4 3 3-3" fill="none" stroke="#C9A77E" stroke-width="1.8" stroke-linecap="round"/>
+       <circle cx="532" cy="36" r="7.5" fill="#fff" ${ln(2.2)}/><circle cx="548" cy="36" r="7.5" fill="#fff" ${ln(2.2)}/><circle cx="533" cy="37" r="3.4" fill="${K}"/><circle cx="547" cy="37" r="3.4" fill="${K}"/><path d="M537 42h6l-3 5z" fill="${YEL}" ${ln(1.6)}/>
+       <path d="M533 72v4M537 72v4M543 72v4M547 72v4" ${ln(2.2)}/>` },
+  );
+
   const BY = Object.fromEntries(ITEMS.map(x => [x.id, x]));
   // 부정관사 붙인 이름: 'Ein Bett', 'Eine Krone', 'Ein rundes Fenster'
-  const FEM = ['t_kiste', 'l_haenge', 'l_laterne', 'l_kette', 'p_sonne', 'k_krone', 'k_muetze', 'g_brille', 'g_sonne', 'h_kette'];
+  const FEM = ['x_muetze', 'fr_schnecke', 'fr_ente', 'fr_eule', 't_kiste', 'l_haenge', 'l_laterne', 'l_kette', 'p_sonne', 'k_krone', 'k_muetze', 'g_brille', 'g_sonne', 'h_kette'];
   const ADJ = ['f_rund', 'te_rund'];
   const ein = x => (FEM.includes(x.id) ? 'Eine ' : 'Ein ') + (ADJ.includes(x.id) ? x.de[0].toLowerCase() + x.de.slice(1) : x.de);
-  const CATS = [['moebel', 'Möbel', '가구'], ['deko', 'Deko', '장식'], ['kleid', 'Kleidung', '옷']];
+  const CATS = [['moebel', 'Möbel', '가구'], ['deko', 'Deko', '장식'], ['kleid', 'Kleidung', '옷'], ['fest', 'Advent', '크리스마스'], ['freunde', 'Freunde', '친구']];
+  const tabOf = x => x.tab || (x.cat === 'freund' ? 'freunde' : x.cat);
+  const boxOf = slot => (SLOTS[slot] || FSLOTS[slot]).box;
 
   /* ── 화면 상태 ── */
   let tab = 'moebel', sel = null;   // sel: 아직 안 산 물건을 골라 둔 것 (방에 미리 보기)
@@ -206,13 +281,17 @@
     for (const s of ORDER) {
       const id = previewOf(s) || R.place[s], box = SLOTS[s].box, hb = SLOTS[s].hint || box;
       if (id && BY[id]) o += `<g class="room-slot${id === sel ? ' room-prev' : ''}" data-slot="${s}">${BY[id].svg}<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="transparent"/></g>`;
-      else {
+      else if (!SLOTS[s].opt) {
         const [x, y, w, h] = hb, cx = x + w / 2, cy = y + h / 2;
         const shape = SLOTS[s].round ? `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2 - 6}" ry="${h / 2 - 8}"/>` : `<rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="${h - 12}" rx="14"/>`;
         o += `<g class="room-slot room-empty" data-slot="${s}">${shape}<circle cx="${cx}" cy="${cy}" r="13"/><path d="M${cx - 6} ${cy}h12M${cx} ${cy - 6}v12"/></g>`;
       }
     }
     o += mimiSVG('room-mimi').replace('<svg ', '<svg x="235" y="186" width="150" height="162" ');
+    for (const f of FORDER) {
+      const id = previewOf(f) || R.place[f], [x, y, w, h] = FSLOTS[f].box, dx = FSLOTS[f].dx || 0;
+      if (id && BY[id]) o += `<g class="room-friend${id === sel ? ' room-prev' : ''}" data-id="${id}" transform="translate(${dx} 0)"><g class="room-fr-in">${BY[id].svg}</g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/></g>`;
+    }
     o += `</g><rect x="1.5" y="1.5" width="597" height="417" rx="25" fill="none" ${ln()}/></svg>`;
     return o;
   }
@@ -220,7 +299,7 @@
   /* ── 가게 ── */
   function cardHTML(x) {
     const R = room(), own = R.owned.includes(x.id), on = x.cat === 'kleid' ? R.wear[x.slot] === x.id : R.place[x.slot] === x.id;
-    const vb = x.vb || (x.cat === 'kleid' ? WSLOTS[x.slot] : SLOTS[x.slot].box.join(' '));
+    const vb = x.vb || (x.cat === 'kleid' ? WSLOTS[x.slot] : boxOf(x.slot).join(' '));
     const poor = !own && R.cheese < x.p;
     return `<div class="room-card chunky${own ? ' own' : ''}${on ? ' on' : ''}${sel === x.id ? ' sel' : ''}${poor ? ' poor' : ''}" data-id="${x.id}" data-slot="${x.slot}" role="button">
       <svg class="room-ic" viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${x.svg}</svg>
@@ -231,7 +310,7 @@
   }
   function shopHTML() {
     return `<div class="room-tabs">${CATS.map(([k, de, ko]) => `<button class="room-tab${tab === k ? ' on' : ''}" data-tab="${k}">${de}<small class="ko">${ko}</small></button>`).join('')}</div>
-      <div class="room-grid">${ITEMS.filter(x => x.cat === tab).map(cardHTML).join('')}</div>`;
+      <div class="room-grid">${ITEMS.filter(x => tabOf(x) === tab).map(cardHTML).join('')}</div>`;
   }
 
   /* ── 화면 ── */
@@ -259,12 +338,13 @@
       if (x.cat === 'kleid') R.wear[x.slot] = x.id; else R.place[x.slot] = x.id;
       sel = null; save(); all(true); drawCnt('room-bump');
       SFX.tada(); confetti(50);
+      if (x.hi) { say(`${ein(x)}!`, 300, x.hi); return; }
       say(`${ein(x)}!`, 200, rnd(['Juhu! Danke, Davin!', 'Oh, wie schön! Danke, Davin!', 'Das gefällt mir sehr!']));
     }
     function use(x) {
       const R = room(), m = x.cat === 'kleid' ? R.wear : R.place;
-      if (m[x.slot] === x.id) { delete m[x.slot]; SFX.tap(); say(x.cat === 'kleid' ? 'Abgelegt.' : 'Weggeräumt.'); }
-      else { m[x.slot] = x.id; SFX.ok(); say(rnd([`${ein(x)}!`, 'Wie schön!', 'Danke, Davin!'])); }
+      if (m[x.slot] === x.id) { delete m[x.slot]; SFX.tap(); say(x.hi ? 'Tschüss! Bis bald!' : x.cat === 'kleid' ? 'Abgelegt.' : 'Weggeräumt.'); }
+      else { m[x.slot] = x.id; SFX.ok(); say(x.hi || rnd([`${ein(x)}!`, 'Wie schön!', 'Danke, Davin!'])); }
       save(); drawRoom(); drawShop(true);
       if (m[x.slot]) mood('happy', 1500);
     }
@@ -282,9 +362,16 @@
     });
     box.addEventListener('click', e => {
       if (e.target.closest('.room-mimi')) { SFX.ok(); say(rnd(['Piep! Hier wohne ich!', 'Danke, Davin!', 'Mein Zimmer wird so schön!', 'Ich mag Käse!'])); return; }
+      const fr = e.target.closest('.room-friend');
+      if (fr) {
+        const x = BY[fr.dataset.id]; if (!room().owned.includes(x.id)) return;
+        const inn = fr.querySelector('.room-fr-in'); inn.classList.remove('room-hop'); void inn.getBBox(); inn.classList.add('room-hop');
+        SFX.ok(); say(x.hi); return;
+      }
       const g = e.target.closest('.room-slot'); if (!g) return;
       const s = g.dataset.slot, cat = SLOTS[s].cat;
-      if (tab !== cat || sel) { tab = cat; sel = null; all(); }
+      const has = t => ITEMS.some(x => x.slot === s && tabOf(x) === t);
+      if (!has(tab) || sel) { tab = has(tab) ? tab : has(cat) ? cat : tabOf(ITEMS.find(x => x.slot === s)); sel = null; all(); }
       SFX.tap(); say(`${SLOTS[s].de}.`, 200, 'Such dir etwas aus!');
       const cards = [...shop.querySelectorAll(`.room-card[data-slot="${s}"]`)];
       if (cards[0]) cards[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -329,7 +416,10 @@
 .room-mimi { cursor: pointer; }
 .room-shop { flex: 1; min-width: 360px; min-height: 0; display: flex; flex-direction: column; gap: 12px; background: var(--paper); border: 3px solid var(--line); border-radius: var(--r); box-shadow: 0 6px 0 var(--shade); padding: 12px; }
 .room-tabs { display: flex; gap: 8px; }
-.room-tab { flex: 1; padding: 7px 4px; border-radius: 16px; background: var(--soft); border: 3px solid transparent; font-weight: 700; font-size: 19px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.room-tab { flex: 1; min-width: 0; padding: 7px 2px; border-radius: 16px; background: var(--soft); border: 3px solid transparent; font-weight: 700; font-size: 17px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.room-friend { cursor: pointer; }
+.room-hop { animation: room-hop .55s; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes room-hop { 35% { transform: translateY(-16px) scale(1.04); } 70% { transform: translateY(0) scale(1.06, .94); } }
 .room-tab small { font-size: 12px; color: var(--mute); }
 .room-tab.on { background: var(--sun-soft); border-color: var(--sun); }
 .room-grid { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 14px 12px; padding: 6px 4px 12px; align-content: start; }

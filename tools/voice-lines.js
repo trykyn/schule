@@ -61,7 +61,8 @@ const PRON = {
   Ups: 'ˈʊps', Juhu: 'juhˈuː', Geobrett: 'ɡˈeːoːbrˌɛt', Geometrische: 'ɡˌeːoːmˈeːtrɪʃə',
   Käsebett: 'kˈɛːzəbˌɛt', Käsebild: 'kˈɛːzəbˌɪlt', Käsekette: 'kˈɛːzəkˌɛtə', Bücherregal: 'bˈyːçɜreːɡˌɑːl',
   Spielzeugkiste: 'ʃpˈiːltsɔøkkˌɪstə', Spielzeugregal: 'ʃpˈiːltsɔøkreːɡˌɑːl', Laterne: 'latˈɛɾnə', Partyhut: 'pˈɑːɾtiːhˌuːt',
-  Punkteteppich: 'pˈʊŋktətˌɛpɪç', Zauberstab: 'tsˈaʊbɜʃtˌɑːp', Weggeräumt: 'vˈɛkɡərˌɔømt',
+  Punkteteppich: 'pˈʊŋktətˌɛpɪç', Weihnachtsbaum: 'vˈaɪnaxtsbˌaʊm', Weihnachtsstern: 'vˈaɪnaxtsʃtˌɛɾn', Weihnachtsmütze: 'vˈaɪnaxtsmˌʏtsə',
+  Schneefenster: 'ʃnˈeːfˌɛnstɜ', Adventskranz: 'atvˈɛntskrˌants', Rentiergeweih: 'rˈɛntiːɾɡəvˌaɪ', Advent: 'atvˈɛnt', Schneemann: 'ʃnˈeːmˌan', Zauberstab: 'tsˈaʊbɜʃtˌɑːp', Weggeräumt: 'vˈɛkɡərˌɔømt',
 };
 // 음절로 끊어 말하기 ('Ba, na, ne'): 음절마다 또렷하게, 끝의 -e/-er/-el 은 낱말에서처럼 약하게
 const SYL = {
