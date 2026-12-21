@@ -385,9 +385,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ───────── 기록 (이 아이패드 안에만) ───────── */
 const KEY = 'davin-uebt:v1';
 const DEF = {
-  learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e', 'w', 'u'],   // 학교에서 배운 순서 (12월: U까지)
+  learned: ['m', 'a', 'i', 'o', 't', 'l', 'r', 's', 'e', 'w', 'u', 'd'],   // 학교에서 배운 순서 (12월: D까지)
   weak: ['e', 's', 'S', '2', '3', '5', '6'],                     // 거꾸로 쓰는 글자·숫자 (더 자주 나옴)
-  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, laute: 1, zehn: 1, zahlen: 0, rechnen: 0 },
+  focus: { anlaut: 1, reim: 1, buchst: 1, schreiben: 1, spiegel: 1, ziffern: 1, formen: 1, strich: 1, silben: 1, laute: 1, minus: 1, zehn: 1, zahlen: 0, rechnen: 0 },
   pen: false, blocks: 4,
   stars: 0, miss: {}, stat: {}, seen: {}, log: {}, day: null, rot: {}, rate: .9, voice: '',
 };
@@ -420,6 +420,11 @@ function load() {
     bump('lk:Torte', 2); bump('lk:Ampel', 2); bump('lk:Ananas', 1); bump('lk:Kamel', 1);
     bump('end:Wolke', 2); bump('end:Kamel', 2); bump('end:Ampel', 1);
     // 오늘의 복습은 그대로 두기 (다빈이 하던 중) — 내일 새로 짤 때 Laute hören 이 맨 앞에 들어감
+  }
+  if (!fix.includes('1221d')) {   // 2026-12-21 엄마: D 진도 + 작은 수 빼기 시작 (오늘의 복습은 그대로, 내일부터 새 주제)
+    fix.push('1221d');
+    if (!o.learned.includes('d')) o.learned.push('d');
+    for (const k of ['w:d', 'w:D', 'bdpq:d', 'sp:d']) o.miss[k] = Math.max(o.miss[k] || 0, 1);
   }
   return o;
 }
@@ -723,6 +728,7 @@ const TOPICS = {
   formen: { de: 'Geometrische Formen', ko: '도형', g: 'ma', acts: [['formen', 5], ['formbild', 1], ['fzaehlen', 3], ['muster', 5], ['geobrett', 3]] },
   strich: { de: 'Strichliste', ko: '줄 긋기로 세기', g: 'ma', acts: [['strichlesen', 4], ['formbild', 1], ['strichmalen', 2], ['strichzaehlen', 1]] },
   zahlen: { de: 'Zahlen bis 20', ko: '수 알기 (20까지)', g: 'ma', acts: [['mengen', 5], ['nachbar', 5], ['vergleich', 5]] },
+  minus: { de: 'Minus', ko: '빼기 (작은 수 · 학교에서 시작)', g: 'ma', acts: [['minus', 6]] },
   zehn: { de: 'Zahlen bis 10', ko: '10까지: 맞는 수 찾기·0 가르기 (학교에서 틀린 것)', g: 'ma', acts: [['passend', 6], ['zahlenhaus', 3]] },
   rechnen: { de: 'Rechnen bis 10', ko: '가르기·덧셈·뺄셈 (10까지)', g: 'ma', acts: [['zahlenhaus', 4], ['plusminus', 6]] },
 };

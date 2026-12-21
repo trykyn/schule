@@ -108,7 +108,7 @@
   /* b·d·p·q 탐정 (주제: spiegel) */
   const BDPQ = ['b', 'd', 'p', 'q'];
   act('bdpq', 'spiegel', 'b d p q', 'b·d·p·q 구별하기', 8, async (st, ctx) => {
-    const ch = pickW(BDPQ, x => 'bdpq:' + x, ctx);
+    const ch = pickW(BDPQ.some(l => S.learned.includes(l)) ? BDPQ.filter(l => S.learned.includes(l)) : BDPQ, x => 'bdpq:' + x, ctx);   // 배운 글자만 묻기 (보기는 넷 다)
     const kinds = ['pick', 'pick', 'find'];
     if (C.ANLAUT[ch]) kinds.push('anlaut', 'anlaut');
     const kind = rnd(kinds);

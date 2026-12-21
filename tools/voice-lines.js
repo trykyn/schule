@@ -74,7 +74,7 @@ const SYL = {
   'Zi-tro-ne': 'tsˈɪ trˈoː nə', 'Te-le-fon': 'tˈeː lˈeː fˈoːn', 'E-le-fant': 'ˈeː lˈeː fˈant', 'Me-lo-ne': 'mˈeː lˈoː nə', 'Schne-cke': 'ʃnˈɛ kə',
   'Pa-pa-gei': 'pˈɑ pˈɑ ɡˈaɪ', 'Kro-ko-dil': 'krˈoː kˈoː dˈiːl', 'A-na-nas': 'ˈɑ nˈɑ nˈas', 'Hub-schrau-ber': 'hˈuːp ʃrˈaʊ bɜ',
   'Was-ser': 'vˈas sɜ', 'Wol-le': 'vˈɔl lə', 'Wol-ke': 'vˈɔl kə', 'We-cker': 'vˈɛ kɜ',
-  'Au-to': 'ˈaʊ toː', 'Eu-le': 'ˈɔø lə', 'Mau-er': 'mˈaʊ ɜ', 'Tor-te': 'tˈɔɾ tə', 'Ka-mel': 'kˈa mˈeːl', 'Am-pel': 'ˈam pəl',
+  'Au-to': 'ˈaʊ toː', 'Eu-le': 'ˈɔø lə', 'Mau-er': 'mˈaʊ ɜ', 'Tor-te': 'tˈɔɾ tə', 'Ka-mel': 'kˈa mˈeːl', 'Am-pel': 'ˈam pəl', 'Do-se': 'dˈoː zə', 'Er-de': 'ˈeːɾ də', 'Ra-di-o': 'rˈɑː diː oː',
 };
 
 function lines() {
@@ -174,6 +174,9 @@ function lines() {
     if (!(a > b)) add(`${a} ist nicht größer als ${b}.`);
   }
   range(0, 10).forEach(x => add(`Die ${x} passt nicht.`));
+  // Wegnehmen (작은 수 빼기, 0도)
+  for (const a of range(1, 6)) for (const b of range(0, a)) { add(`Wie viel ist ${a} minus ${b}?`); add(`${a} minus ${b} ist ${a - b}.`); }
+  range(1, 6).forEach(b => add(`Streiche ${b} durch.`));
 
   // 6) 이름들
   TOPICS.forEach(t => add(t));

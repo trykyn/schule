@@ -116,6 +116,12 @@
   if (!document.getElementById('m2-css')) {
     const st = document.createElement('style'); st.id = 'm2-css';
     st.textContent = `
+.mi-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 14px 18px; background: var(--paper); border: 3px solid var(--line); border-radius: 24px; box-shadow: 0 6px 0 var(--shade); }
+.mi-it { position: relative; width: 92px; height: 92px; border-radius: 18px; background: #fff; border: 3px solid var(--line); font-size: 56px; line-height: 1; display: grid; place-items: center; padding: 0; }
+button.mi-it { cursor: pointer; touch-action: manipulation; }
+.mi-it.off span { opacity: .4; }
+.mi-it.off::after { content: ''; position: absolute; left: 6px; right: 6px; top: calc(50% - 4px); height: 8px; border-radius: 4px; background: #E0483A; transform: rotate(-38deg); }
+.mi-eq { font-family: Fredoka, sans-serif; font-size: 50px; font-weight: 600; }
 .m2-col { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .m2-flash { position: relative; padding: 18px 26px; background: var(--paper); border: 3px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 var(--shade); min-width: 240px; min-height: 170px; display: grid; place-items: center; }
 .m2-flash svg { max-width: min(78vw, 560px); }
@@ -207,6 +213,7 @@
   /* ───────── 아이콘 ───────── */
   const A = ACC;
   Object.assign(ICONS, {
+    minus: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><circle cx="8" cy="20" r="4.5" fill="#26231F"/><circle cx="20" cy="20" r="4.5" fill="#26231F"/><circle cx="32" cy="20" r="4.5" stroke="#26231F" stroke-width="2"/><path d="M26 27l12-14" stroke="${A}" stroke-width="3"/></svg>`,
     mengen: `<svg viewBox="0 0 40 40" fill="none" stroke-linejoin="round"><rect x="4" y="11" width="32" height="18" rx="2.5" stroke="#26231F" stroke-width="2.3"/><path d="M4 20h32" stroke="#26231F" stroke-width="1.4"/>${[0, 1, 2, 3, 4].map(i => `<circle cx="${7.6 + i * 6.2}" cy="15.5" r="2.2" fill="#26231F"/>`).join('')}${[0, 1].map(i => `<circle cx="${7.6 + i * 6.2}" cy="24.5" r="2.2" fill="${A}"/>`).join('')}<path d="M27 3l-3 5h4l-3 5" stroke="${A}" stroke-width="2" stroke-linecap="round"/></svg>`,
     nachbar: `<svg viewBox="0 0 40 40" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 34V22l5-5 5 5v12z M14 34V20l6-6 6 6v14z M28 34V22l5-5 5 5v12z" stroke="#26231F"/><path d="M18 27h4" stroke="${A}" stroke-width="2.6"/><path d="M5.5 26h3M31.5 26h3" stroke="#26231F" stroke-dasharray="1 2"/></svg>`,
     vergleich: `<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="20" r="3" fill="#26231F"/><path d="M24 11l-10 9 10 9" stroke="${A}" stroke-width="3"/><circle cx="31" cy="13" r="3" fill="#26231F"/><circle cx="31" cy="27" r="3" fill="#26231F"/><circle cx="36" cy="20" r="3" fill="#26231F"/></svg>`,
@@ -224,6 +231,7 @@
     vg: v => v === 'zahl' ? '수 크기 비교 (<, >, =)' : '양 비교 (<, >, =)',
     zh: v => `수의 집 ${v}`,
     pz: v => ({ 'L<': '□ < 수 (더 작은 수 찾기)', 'R<': '수 < □ (더 큰 수 찾기)', 'L>': '□ > 수 (더 큰 수 찾기)', 'R>': '수 > □ (더 작은 수 찾기)', kreis: '맞는 수 모두 동그라미' }[v] || v),
+    mi: v => ({ streich: '빼기: 지우고 남은 것 세기', bild: '빼기: 그림에 맞는 식' }[v] || v),
     pm: v => ({ plus: '덧셈 (10까지)', minus: '뺄셈 (10까지)', luecke: '빈칸 덧셈 (3+_=7)' }[v] || v),
     must: v => `무늬 이어 가기 ${v}`,
     geo: v => `점판 ${SHAPES[v] ? SHAPES[v].de : v}`,
@@ -449,6 +457,54 @@
       wait: tausch ? 5200 : 2000,
     });
     rec('rechnen', 'pm:' + op, first); return first;
+  });
+
+  /* ───────── Minus (작은 수, 학교에서 막 시작): 직접 지우고 남은 것 세기 · 그림에 맞는 식 고르기 ───────── */
+  const MI_PICS = ['🍎', '🎈', '🐟', '🧁', '🍓', '🐥', '🍪', '⭐'];
+  const miPair = () => { const a = ri(2, 6), r = Math.random(); return [a, r < .12 ? 0 : r < .22 ? a : ri(1, a - 1)]; };
+  const miRow = (a, e, off, btn) => `<div class="mi-row">${Array.from({ length: a }, (_, i) => `<${btn ? 'button' : 'div'} class="mi-it${off.has(i) ? ' off' : ''}" data-i="${i}"><span>${e}</span></${btn ? 'button' : 'div'}>`).join('')}</div>`;
+  act('minus', 'minus', 'Wegnehmen', '빼기: 지우고 남은 것 세기 (6까지)', 6, async (st, ctx) => {
+    const mode = pickW(['streich', 'streich', 'bild'], k => 'mi:' + k, ctx);
+    const [a, b] = miPair(), ans = a - b, e = rnd(MI_PICS);
+    const tip = () => say(ans === 0 ? 'Alle sind durchgestrichen. Dann bleibt keins übrig.' : b === 0 ? 'Du nimmst nichts weg. Dann bleiben alle da.' : 'Zähl nur die, die nicht durchgestrichen sind.');
+    let first = true;
+    if (mode === 'bild') {
+      // 그림(지운 것 포함)을 보고 맞는 빼기 식 고르기
+      const off = new Set(Array.from({ length: b }, (_, i) => a - 1 - i));
+      const eqs = [[a, b, '−']], key = x => x.join(' ');
+      for (const c of shuffle([[a, ans, '−'], [ans, b, '−'], [a, b, '+'], [a, Math.min(a, b + 1), '−'], [a, Math.max(0, b - 1), '−']]))
+        if (eqs.length < 3 && !eqs.some(x => key(x) === key(c))) eqs.push(c);
+      const opts = shuffle(eqs).map(([x, y, o]) => ({ html: `<span class="mi-eq">${x} ${o} ${y}</span>`, ok: x === a && y === b && o === '−' }));
+      first = await ask(st, ctx, { top: `<div class="m2-col">${miRow(a, e, off)}</div>`, opts, cols: 3,
+        speak: () => say('Welche Aufgabe passt zum Bild?'),
+        onRight: () => say(`${a} minus ${b} ist ${ans}.`),
+        onWrong: () => say(b ? 'Wie viele sind es zuerst? Wie viele sind durchgestrichen?' : 'Wie viele sind es zuerst? Hier ist keins durchgestrichen.'), wait: 2200 });
+    } else {
+      // 1) 직접 b개 지우기 → 2) 남은 것 세기
+      const off = new Set();
+      if (b > 0) {
+        st.innerHTML = `<div class="m2-col"><div class="m2-eq">${a} − ${b} = <span class="m2-box">?</span></div>${miRow(a, e, off, true)}</div>`;
+        await new Promise(res => {
+          const sp = () => say(`Wie viel ist ${a} minus ${b}?`, 300, `Streiche ${b} durch.`);
+          ctx.spk(sp); sp();
+          let lock = false;
+          st.querySelectorAll('.mi-it').forEach(it => it.addEventListener('click', () => {
+            if (lock) return;
+            const i = +it.dataset.i;
+            if (off.has(i)) { off.delete(i); it.classList.remove('off'); SFX.tap(); return; }
+            off.add(i); it.classList.add('off'); SFX.tap();
+            if (off.size === b) { lock = true; later(ctx.tok, res, 700); }
+          }));
+        });
+        if (!alive(ctx.tok)) return null;
+      }
+      const opts = numOptsHTML(ans, shuffle([a, b, ans + 1, ans - 1]), 0, 6);
+      first = await ask(st, ctx, { top: `<div class="m2-col"><div class="m2-eq">${a} − ${b} = <span class="m2-box">?</span></div>${miRow(a, e, off)}</div>`, opts, cols: 4,
+        speak: () => b ? say('Wie viele bleiben übrig?') : say(`Wie viel ist ${a} minus ${b}?`),
+        onRight: () => { const bx = st.querySelector('.m2-box'); bx.textContent = ans; bx.classList.add('full'); say(`${a} minus ${b} ist ${ans}.`); },
+        onWrong: tip, wait: 2000 });
+    }
+    rec('minus', 'mi:' + mode, first); return first;
   });
 
   /* ───────── Formen ─ Muster fortsetzen ───────── */
