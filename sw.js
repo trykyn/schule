@@ -1,7 +1,7 @@
 // 오프라인 지원: 네트워크 우선, 실패하면 캐시. 앱 파일은 매번 cache: 'no-cache'로 확인(GitHub Pages 10분 캐시 때문).
-const CACHE = 'davin-uebt-v16';
+const CACHE = 'davin-uebt-v17';
 const VOICE = 'davin-stimme';   // 음성 묶음(voice/de-<해시>.bin): 이름이 바뀔 때만 새로 받음
-const FILES = ['./', 'index.html', 'core.js', 'deutsch2.js', 'mathe2.js', 'room.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png'];
+const FILES = ['./', 'index.html', 'core.js', 'deutsch2.js', 'mathe2.js', 'room.js', 'ski.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('davin-uebt-v') && k !== CACHE) await caches.delete(k);

@@ -12,7 +12,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '
 const html = read('index.html');
 const SRC = {
   'index.html': html.slice(html.indexOf('<script>\n'), html.lastIndexOf('</script>')),
-  'deutsch2.js': read('deutsch2.js'), 'mathe2.js': read('mathe2.js'), 'room.js': read('room.js'),
+  'deutsch2.js': read('deutsch2.js'), 'mathe2.js': read('mathe2.js'), 'room.js': read('room.js'), 'ski.js': read('ski.js'),
 };
 const ALL = Object.values(SRC).join('\n');
 const one = (re, s = ALL) => { const m = re.exec(s); if (!m) throw new Error('voice-lines: nicht gefunden: ' + re); return m[1]; };
@@ -40,7 +40,8 @@ const spoken = ch => /\d/.test(ch) ? `die ${ch}` : ch === ch.toLowerCase() ? `da
 const spokenQ = ch => /\d/.test(ch) ? `Welche ${ch}` : ch === ch.toLowerCase() ? `Welches kleine ${ch.toUpperCase()}` : `Welches große ${ch}`;
 const likeName = c => /\d/.test(c) ? `eine ${c}` : c === c.toLowerCase() ? `ein kleines ${c.toUpperCase()}` : `ein großes ${c}`;
 const und = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}` : a[0];
-const ein = x => (FEM.includes(x.id) ? 'Eine ' : 'Ein ') + (ADJ.includes(x.id) ? x.de[0].toLowerCase() + x.de.slice(1) : x.de);
+const PLU = strs(one(/^\s*const PLU = (\[.*\]);/m));
+const ein = x => PLU.includes(x.id) ? x.de : (FEM.includes(x.id) ? 'Eine ' : 'Ein ') + (ADJ.includes(x.id) ? x.de[0].toLowerCase() + x.de.slice(1) : x.de);
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 // 차례를 지킨 부분집합 (1…max개)
 function subsets(a, max) {
@@ -62,7 +63,9 @@ const PRON = {
   Käsebett: 'kˈɛːzəbˌɛt', Käsebild: 'kˈɛːzəbˌɪlt', Käsekette: 'kˈɛːzəkˌɛtə', Bücherregal: 'bˈyːçɜreːɡˌɑːl',
   Spielzeugkiste: 'ʃpˈiːltsɔøkkˌɪstə', Spielzeugregal: 'ʃpˈiːltsɔøkreːɡˌɑːl', Laterne: 'latˈɛɾnə', Partyhut: 'pˈɑːɾtiːhˌuːt',
   Punkteteppich: 'pˈʊŋktətˌɛpɪç', Weihnachtsbaum: 'vˈaɪnaxtsbˌaʊm', Weihnachtsstern: 'vˈaɪnaxtsʃtˌɛɾn', Weihnachtsmütze: 'vˈaɪnaxtsmˌʏtsə',
-  Schneefenster: 'ʃnˈeːfˌɛnstɜ', Adventskranz: 'atvˈɛntskrˌants', Rentiergeweih: 'rˈɛntiːɾɡəvˌaɪ', Advent: 'atvˈɛnt', Schneemann: 'ʃnˈeːmˌan', Zauberstab: 'tsˈaʊbɜʃtˌɑːp', Weggeräumt: 'vˈɛkɡərˌɔømt',
+  Schneefenster: 'ʃnˈeːfˌɛnstɜ', Adventskranz: 'atvˈɛntskrˌants', Rentiergeweih: 'rˈɛntiːɾɡəvˌaɪ', Advent: 'atvˈɛnt', Schneemann: 'ʃnˈeːmˌan',
+  Skiberg: 'ʃˈiːbˌɛɾk', Skisachen: 'ʃˈiːzˌaxən', Skilift: 'ʃˈiːlˌɪft', Skihütte: 'ʃˈiːhˌʏtə', Skihelm: 'ʃˈiːhˌɛlm', Skibrille: 'ʃˈiːbrˌɪlə', Ski: 'ʃˈiː',
+  Iglu: 'ˈiːɡluː', Lagerfeuer: 'lˈɑːɡɜfˌɔøɜ', Heißluftballon: 'hˈaɪslʊftbalˌɔŋ', Spiegelverkehrt: 'ʃpˈiːɡəlfɜkˌeːɾt', spiegelverkehrt: 'ʃpˈiːɡəlfɜkˌeːɾt', Zauberstab: 'tsˈaʊbɜʃtˌɑːp', Weggeräumt: 'vˈɛkɡərˌɔømt',
 };
 // 음절로 끊어 말하기 ('Ba, na, ne'): 음절마다 또렷하게, 끝의 -e/-er/-el 은 낱말에서처럼 약하게
 const SYL = {

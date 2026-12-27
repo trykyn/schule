@@ -71,7 +71,7 @@
   };
   const ORDER = ['fenster', 'bild', 'regal', 'lampe', 'teppich', 'pflanze', 'tisch', 'bett', 'geschenk'];
   // Mimi가 입는 자리 (아이콘용 보기 칸, Mimi 그림 120×130 안)
-  const WSLOTS = { kopf: '22 -16 76 54', gesicht: '24 38 72 30', hals: '30 72 60 42', hand: '80 -14 50 120' };
+  const WSLOTS = { kopf: '22 -16 76 54', gesicht: '24 38 72 30', hals: '30 72 60 42', hand: '80 -14 50 120', pfoten: '16 78 88 38', fuss: '4 100 112 34' };
 
   const ITEMS = [
     /* Möbel */
@@ -235,25 +235,100 @@
        <path d="M533 72v4M537 72v4M543 72v4M547 72v4" ${ln(2.2)}/>` },
   );
 
+  /* ── Mimis Skiberg (스키장): 방 말고 두 번째 장소. 물건 자리(BSLOTS)와 겨울 옷 ── */
+  const ICE = '#EAF4FD', ICE_D = '#C9DFF2', STEEL = '#8FA2B6';
+  // 뼈대 선: 굵은 테두리 위에 색 선
+  const pole = (d, col, w = 5) => `<path d="${d}" fill="none" ${ln(w + 4)}/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const BSLOTS = {
+    b_himmel: { cat: 'berg', box: [212, 6, 88, 116], de: 'Etwas für den Himmel' },
+    b_lift: { cat: 'berg', box: [392, 26, 196, 180], hint: [424, 62, 130, 116], de: 'Ein Skilift' },
+    b_huette: { cat: 'berg', box: [10, 114, 180, 160], de: 'Eine Hütte' },
+    b_iglu: { cat: 'berg', box: [396, 206, 128, 88], de: 'Ein Iglu' },
+    b_feuer: { cat: 'berg', box: [70, 282, 104, 80], de: 'Ein Lagerfeuer' },
+    b_schlitten: { cat: 'berg', box: [394, 300, 120, 62], de: 'Ein Schlitten' },
+    b_mann: { cat: 'berg', box: [518, 206, 80, 146], de: 'Ein Schneemann' },
+  };
+  const BORDER = ['b_himmel', 'b_lift', 'b_huette', 'b_iglu', 'b_mann', 'b_feuer', 'b_schlitten'];
+  ITEMS.push(
+    { id: 's_huette', cat: 'berg', slot: 'b_huette', de: 'Skihütte', ko: '스키 오두막', p: 18, svg:
+      `<rect x="134" y="126" width="17" height="38" fill="#B0593F" ${ln()}/><g fill="#fff" opacity=".9"><circle cx="146" cy="114" r="6"/><circle cx="156" cy="103" r="8"/><circle cx="170" cy="92" r="10"/></g>
+       <path d="M34 188L100 134L166 188V268H34Z" fill="${WOOD}" ${ln()}/><path d="M36 206H164M36 226H164M36 247H164" stroke="${WOOD_D}" stroke-width="3"/>
+       <rect x="84" y="220" width="32" height="48" rx="3" fill="#A56A3E" ${ln()}/><circle cx="109" cy="245" r="2.4" fill="${YEL}"/>
+       ${[44, 126].map(x => `<rect x="${x}" y="210" width="30" height="28" rx="2" fill="${YEL_L}" ${ln()}/><path d="M${x + 15} 210v28M${x} 224h30" ${ln(2)}/><path d="M${x - 3} 240h36" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`).join('')}
+       <circle cx="100" cy="180" r="9" fill="${YEL_L}" ${ln(2.5)}/>
+       <path d="M13 190L100 118L187 190Q180 203 168 194Q156 204 146 188L100 150L54 188Q44 204 32 194Q20 203 13 190Z" fill="#fff" ${ln()}/>` },
+    { id: 's_lift', cat: 'berg', slot: 'b_lift', de: 'Skilift', ko: '리프트', p: 20, svg:
+      `<path d="M380 92L610 33" fill="none" ${ln(3)}/>${pole('M440 80V204M427 80H453', STEEL)}${pole('M560 49V190M547 49H573', STEEL)}
+       <path d="M500 61V82" ${ln(3)}/><path d="M492 63h16" ${ln(4)}/><path d="M476 90Q476 82 484 82H516Q524 82 524 90V114Q524 124 514 124H486Q476 124 476 114Z" fill="${RED}" ${ln()}/><rect x="482" y="88" width="15" height="17" rx="3" fill="#DDF0FF" ${ln(2)}/><rect x="503" y="88" width="15" height="17" rx="3" fill="#DDF0FF" ${ln(2)}/><path d="M478 112h44" stroke="#fff" stroke-width="3"/>` },
+    { id: 's_iglu', cat: 'berg', slot: 'b_iglu', de: 'Iglu', ko: '이글루', p: 14, svg:
+      `<path d="M404 288C404 232 432 212 460 212C488 212 516 232 516 288Z" fill="${ICE}" ${ln()}/><path d="M407 266H513M412 244H508M428 224H492M432 266v22M488 266v22M422 244v22M498 244v22M446 224v20M474 224v20M460 212v12" stroke="#A9C8E4" stroke-width="2.6" fill="none"/>
+       <path d="M436 290V268A24 25 0 0 1 484 268V290Z" fill="${ICE_D}" ${ln()}/><path d="M445 290V270A15 16 0 0 1 475 270V290Z" fill="#5B7FA8" ${ln(2.5)}/>` },
+    { id: 's_mann', cat: 'berg', slot: 'b_mann', de: 'Schneemann', ko: '큰 눈사람', p: 8, svg:
+      `<path d="M534 288L520 272M534 288l-13 1M582 288L596 270M582 288l13-1" ${ln(3)}/><circle cx="558" cy="322" r="28" fill="#fff" ${ln()}/><circle cx="558" cy="282" r="21" fill="#fff" ${ln()}/><circle cx="558" cy="248" r="16.5" fill="#fff" ${ln()}/>
+       <rect x="546" y="212" width="24" height="20" fill="#4A433C" ${ln(2.5)}/><path d="M538 233h40" ${ln(5)}/><path d="M546 226h24" stroke="${RED}" stroke-width="5"/>
+       <circle cx="552" cy="245" r="2" fill="${K}"/><circle cx="564" cy="245" r="2" fill="${K}"/><path d="M558 249l13 3-13 3z" fill="#F08A3C" ${ln(1.6)}/><path d="M550 257q8 5 15 1" fill="none" ${ln(1.8)}/>
+       <path d="M543 264q15 8 30 0l-1 8q-14 7-28 0z" fill="${RED}" ${ln(2.2)}/><path d="M565 271l8 18 7-3-7-17z" fill="${RED}" ${ln(2.2)}/><circle cx="556" cy="288" r="2.4" fill="${K}"/><circle cx="557" cy="312" r="2.4" fill="${K}"/><circle cx="557" cy="326" r="2.4" fill="${K}"/>` },
+    { id: 's_feuer', cat: 'berg', slot: 'b_feuer', de: 'Lagerfeuer', ko: '모닥불', p: 10, svg:
+      `<ellipse cx="122" cy="350" rx="46" ry="9" fill="#D9C7A8" opacity=".7"/><path d="M122 288q24 24 18 42q-2 14-18 14q-17 0-19-15q-1-12 8-19q1 8 6 9q-3-16 5-31z" fill="#F08A3C" ${ln()}/><path d="M122 314q11 11 8 20q-2 8-9 8q-9 0-9-9q0-8 10-19z" fill="${YEL}"/>
+       <g transform="rotate(12 122 346)"><rect x="86" y="341" width="72" height="11" rx="5" fill="#A56A3E" ${ln(2.5)}/></g><g transform="rotate(-12 122 346)"><rect x="86" y="341" width="72" height="11" rx="5" fill="${WOOD_D}" ${ln(2.5)}/><circle cx="153" cy="346.500" r="2.6" fill="${YEL_L}"/></g>` },
+    { id: 's_schlitten', cat: 'berg', slot: 'b_schlitten', de: 'Schlitten', ko: '썰매', p: 12, svg:
+      `${pole('M424 330V350M452 330V350M480 330V350', WOOD_D, 4)}${pole('M402 352H486Q510 352 508 326', WOOD, 5)}
+       <rect x="402" y="320" width="92" height="11" rx="5" fill="${RED}" ${ln()}/><path d="M412 325.500h70" stroke="#fff" stroke-width="2.5"/><path d="M508 327q-8-14-24-10" fill="none" ${ln(2.4)}/>` },
+    { id: 's_ballon', cat: 'berg', slot: 'b_himmel', de: 'Heißluftballon', ko: '열기구', p: 15, svg:
+      `<path d="M244 82L249 100M268 82L263 100" ${ln(2)}/><path d="M256 10C282 10 294 28 294 46C294 64 274 74 268 84H244C238 74 218 64 218 46C218 28 230 10 256 10Z" fill="${YEL}" ${ln()}/>
+       <path d="M256 10C240 16 234 30 234 46C234 64 244 74 248 84H264C268 74 278 64 278 46C278 30 272 16 256 10Z" fill="${RED}" ${ln(2)}/><path d="M256 10C249 18 247 32 247 46C247 62 251 74 253 84H259C261 74 265 62 265 46C265 32 263 18 256 10Z" fill="#fff" ${ln(2)}/>
+       <rect x="246" y="100" width="20" height="16" rx="3" fill="${WOOD}" ${ln(2.5)}/><path d="M247 107h18" stroke="${WOOD_D}" stroke-width="2"/>` },
+    /* 스키 옷 (방에서도 그대로 입고 있음) */
+    { id: 'w_helm', cat: 'kleid', slot: 'kopf', de: 'Skihelm', tab: 'ski', ko: '스키 헬멧', p: 10, svg:
+      `<path d="M33 38C31 2 89 2 87 38Q60 27 33 38Z" fill="${BLUE}" ${ln(2.8)}/><path d="M53 11Q60 8 67 11L66 29H54Z" fill="#fff" ${ln(1.8)}/><circle cx="44" cy="22" r="2.6" fill="#fff"/><circle cx="76" cy="22" r="2.6" fill="#fff"/>` },
+    { id: 'w_brille', cat: 'kleid', slot: 'gesicht', de: 'Skibrille', tab: 'ski', ko: '스키 고글', p: 8, svg:
+      `<path d="M27 50L36 52M93 50L84 52" ${ln(6)}/><path d="M44 43H76Q87 43 87 54Q87 65 76 65Q68 65 60 60Q52 65 44 65Q33 65 33 54Q33 43 44 43Z" fill="#F7A35C" fill-opacity=".62" ${ln(3)}/><path d="M42 49l7-2M41 55l3-1" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>` },
+    { id: 'w_handschuhe', cat: 'kleid', slot: 'pfoten', de: 'Handschuhe', tab: 'ski', ko: '장갑', p: 6, svg:
+      `<g transform="rotate(25 33 96)"><ellipse cx="33" cy="101" rx="8.500" ry="9" fill="${RED}" ${ln(2.5)}/><rect x="25" y="89" width="16" height="6" rx="3" fill="#fff" ${ln(2)}/></g><g transform="rotate(-25 87 96)"><ellipse cx="87" cy="101" rx="8.500" ry="9" fill="${RED}" ${ln(2.5)}/><rect x="79" y="89" width="16" height="6" rx="3" fill="#fff" ${ln(2)}/></g>` },
+    { id: 'w_ski', cat: 'kleid', slot: 'fuss', de: 'Ski', tab: 'ski', ko: '스키', p: 12, svg:
+      `${pole('M14 116Q15 126 25 126H55', BLUE, 4.5)}${pole('M106 116Q105 126 95 126H65', BLUE, 4.5)}` },
+  );
+  // 산에서 친구들이 앉는 곳(방 자리에서 옮기기)과 털모자 자리 [x, y, 크기, 색]
+  const BFR = { f_schnecke: [-128, 0], f_igel: [-350, 2], f_hase: [8, 0], f_frosch: [4, 2], f_ente: [2, 2], f_eule: [-332, 100] };
+  const BHAT = { f_schnecke: [178, 371, .8, BLUE], f_igel: [474, 389, .62, RED], f_hase: [215, 351, .78, GRN], f_frosch: [420, 381, .62, YEL], f_ente: [553, 357, .72, LILA], f_eule: [540, 23, .85, RED] };
+  const beanie = ([x, y, s, col]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-15 0C-15-20 15-20 15 0Z" fill="${col}" ${ln(2.8)}/><rect x="-18" y="-4" width="36" height="8" rx="4" fill="#fff" ${ln(2.6)}/><circle cx="0" cy="-17" r="5" fill="#fff" ${ln(2.6)}/></g>`;
+  const pine = (x, y, s, snowy = true) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="-14" width="10" height="16" fill="${WOOD_D}" ${ln(2.5)}/><path d="M0-62L-36-10H36Z" fill="#4E9A5E" ${ln()}/><path d="M0-92L-29-42H29Z" fill="#5FAF6F" ${ln()}/><path d="M0-118L-21-74H21Z" fill="#6FBF7E" ${ln()}/>${snowy ? '<path d="M0-118L-10-97Q-4-92 0-98Q5-92 10-97ZM-29-42L-21-56Q-14-46-9-52Q-12-42-29-42ZM29-42L21-56Q14-46 9-52Q12-42 29-42ZM-36-10L-27-23Q-19-13-13-19Q-17-10-36-10ZM36-10L27-23Q19-13 13-19Q17-10 36-10Z" fill="#fff"/>' : ''}</g>`;
+
   const BY = Object.fromEntries(ITEMS.map(x => [x.id, x]));
   // 부정관사 붙인 이름: 'Ein Bett', 'Eine Krone', 'Ein rundes Fenster'
-  const FEM = ['x_muetze', 'fr_schnecke', 'fr_ente', 'fr_eule', 't_kiste', 'l_haenge', 'l_laterne', 'l_kette', 'p_sonne', 'k_krone', 'k_muetze', 'g_brille', 'g_sonne', 'h_kette'];
+  const FEM = ['s_huette', 'w_brille', 'x_muetze', 'fr_schnecke', 'fr_ente', 'fr_eule', 't_kiste', 'l_haenge', 'l_laterne', 'l_kette', 'p_sonne', 'k_krone', 'k_muetze', 'g_brille', 'g_sonne', 'h_kette'];
   const ADJ = ['f_rund', 'te_rund'];
-  const ein = x => (FEM.includes(x.id) ? 'Eine ' : 'Ein ') + (ADJ.includes(x.id) ? x.de[0].toLowerCase() + x.de.slice(1) : x.de);
-  const CATS = [['moebel', 'Möbel', '가구'], ['deko', 'Deko', '장식'], ['kleid', 'Kleidung', '옷'], ['fest', 'Advent', '크리스마스'], ['freunde', 'Freunde', '친구']];
+  const PLU = ['w_handschuhe', 'w_ski'];   // 여러 개: 관사 없이 'Ski!'
+  const ein = x => PLU.includes(x.id) ? x.de : (FEM.includes(x.id) ? 'Eine ' : 'Ein ') + (ADJ.includes(x.id) ? x.de[0].toLowerCase() + x.de.slice(1) : x.de);
+  const CATS = [['moebel', 'Möbel', '가구'], ['deko', 'Deko', '장식'], ['kleid', 'Kleidung', '옷'], ['fest', 'Advent', '크리스마스'], ['freunde', 'Freunde', '친구'], ['berg', 'Skiberg', '스키장'], ['ski', 'Skisachen', '스키 옷']];
+  const TABS = { zimmer: ['moebel', 'deko', 'kleid', 'fest', 'freunde'], berg: ['berg', 'ski'] };
   const tabOf = x => x.tab || (x.cat === 'freund' ? 'freunde' : x.cat);
-  const boxOf = slot => (SLOTS[slot] || FSLOTS[slot]).box;
+  const ALLS = Object.assign({}, SLOTS, BSLOTS);
+  const boxOf = slot => (ALLS[slot] || FSLOTS[slot]).box;
 
   /* ── 화면 상태 ── */
-  let tab = 'moebel', sel = null;   // sel: 아직 안 산 물건을 골라 둔 것 (방에 미리 보기)
+  let scene = 'zimmer', tab = 'moebel', sel = null;   // sel: 아직 안 산 물건을 골라 둔 것 (방에 미리 보기)
   const previewOf = slot => sel && BY[sel].slot === slot && !room().owned.includes(sel) ? sel : null;
 
   /* ── 공개 함수 ── */
-  function addCheese(n) {
+  // 하루 상한: 오늘의 복습(하루 첫 번)은 always=true 로 늘 받고, 자유 놀이는 S.cheeseMax 개까지 (기본 5, 0 = 제한 없음)
+  const capOf = () => S.cheeseMax === undefined ? 5 : S.cheeseMax;
+  function freeToday() { const R = room(); if (!R.free || R.free.d !== today()) R.free = { d: today(), n: 0 }; return R.free; }
+  const cheeseFull = () => capOf() > 0 && freeToday().n >= capOf();
+  function addCheese(n, always) {
     n = Math.max(0, Math.round(+n || 0));
+    if (!always && n) {
+      const f = freeToday();
+      if (capOf() > 0) n = Math.min(n, Math.max(0, capOf() - f.n));
+      f.n += n;
+    }
     if (!n) return 0;
     room().cheese += n; save();
     return n;
+  }
+  function cheeseFullHTML() {
+    css();
+    return `<div class="room-earn room-full">${cheeseIcon()}<b>Käsekorb voll!</b><small class="ko">오늘 치즈는 다 모았어요. 내일 또!</small></div>`;
   }
   function cheeseHTML(n) {
     css();
@@ -268,25 +343,50 @@
     if (!S || !S.room) return '';
     const w = Object.assign({}, S.room.wear);
     if (sel && BY[sel] && BY[sel].cat === 'kleid' && !S.room.owned.includes(sel) && document.querySelector('.room-scr')) w[BY[sel].slot] = sel;
-    return ['hals', 'gesicht', 'kopf', 'hand'].map(s => w[s] && BY[w[s]] ? `<g class="room-acc${w[s] === sel ? ' room-prev' : ''}">${BY[w[s]].svg}</g>` : '').join('');
+    return ['fuss', 'hals', 'pfoten', 'gesicht', 'kopf', 'hand'].map(s => w[s] && BY[w[s]] ? `<g class="room-acc${w[s] === sel ? ' room-prev' : ''}" data-w="${s}">${BY[w[s]].svg}</g>` : '').join('');
   }
 
   /* ── 방 그리기 ── */
+  function slotsSVG(order) {
+    const R = room(); let o = '';
+    for (const s of order) {
+      const id = previewOf(s) || R.place[s], box = ALLS[s].box, hb = ALLS[s].hint || box;
+      if (id && BY[id]) o += `<g class="room-slot${id === sel ? ' room-prev' : ''}" data-slot="${s}">${BY[id].svg}<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="transparent"/></g>`;
+      else if (!ALLS[s].opt) {
+        const [x, y, w, h] = hb, cx = x + w / 2, cy = y + h / 2;
+        const shape = ALLS[s].round ? `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2 - 6}" ry="${h / 2 - 8}"/>` : `<rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="${h - 12}" rx="14"/>`;
+        o += `<g class="room-slot room-empty" data-slot="${s}">${shape}<circle cx="${cx}" cy="${cy}" r="13"/><path d="M${cx - 6} ${cy}h12M${cx} ${cy - 6}v12"/></g>`;
+      }
+    }
+    return o;
+  }
+  // Skiberg: 하늘 · 먼 산 · 눈밭 · 나무. 방에 사는 친구들이 털모자를 쓰고 놀러 옴
+  function bergSVG() {
+    const R = room();
+    let o = `<svg class="room-svg room-berg" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="room-clip"><rect width="600" height="420" rx="26"/></clipPath></defs><g clip-path="url(#room-clip)">
+      <rect width="600" height="420" fill="#CFE6FA"/><circle cx="58" cy="54" r="24" fill="${YEL_L}"/><g fill="#fff" opacity=".9"><path d="M96 74q2-13 16-11q6-13 21-6q14-3 14 11q10 2 7 11H92q-6-2 4-5z"/><path d="M330 34q2-10 12-8q6-10 17-4q11-2 11 8q8 2 5 8H326q-5-2 4-4z"/></g>
+      <path d="M-20 250L96 84L190 214L300 100L404 226L500 120L630 250Z" fill="#A9C4E4"/><path d="M96 84L60 136L78 130L92 146L108 130L132 134ZM300 100L264 137L284 134L298 150L314 134L332 138ZM500 120L466 158L484 154L500 168L514 152L530 150Z" fill="#fff"/>
+      <path d="M0 236Q120 186 260 226T600 190V420H0Z" fill="#EDF5FC"/>${pine(206, 262, 1.05)}${pine(330, 212, .5)}${pine(362, 222, .62)}${pine(585, 214, .6)}
+      <path d="M0 268Q150 236 330 270T600 258V420H0Z" fill="#FBFDFF"/><path d="M0 268Q150 236 330 270T600 258" fill="none" stroke="#CFE0F0" stroke-width="3"/><path d="M30 392q60-16 130 0M350 350q50-12 96 0M420 404q70-14 140 2M190 300q30-8 58 0" fill="none" stroke="#D8E6F3" stroke-width="4" stroke-linecap="round"/>`;
+    o += slotsSVG(BORDER);
+    o += `<ellipse cx="310" cy="346" rx="52" ry="8" fill="#D8E6F3"/>` + mimiSVG('room-mimi').replace('<svg ', '<svg x="235" y="190" width="150" height="162" ');
+    for (const f of FORDER) {
+      const id = R.place[f]; if (!id || !BY[id]) continue;
+      const [x, y, w, h] = FSLOTS[f].box, [dx, dy] = BFR[f];
+      o += `<g class="room-friend" data-id="${id}" transform="translate(${dx} ${dy})"><g class="room-fr-in">${BY[id].svg}${beanie(BHAT[f])}</g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/></g>`;
+    }
+    const fl = [[40, 120], [110, 40], [180, 160], [240, 90], [320, 60], [390, 140], [455, 30], [520, 170], [570, 70], [290, 180], [70, 220], [480, 230]];
+    o += `<g class="room-flakes" fill="#fff">${[0, -420].map(d => fl.map(([x, y], i) => `<circle cx="${x}" cy="${y * 1.7 + d}" r="${2 + i % 3}"/>`).join('')).join('')}</g>`;
+    return o + `</g><rect x="1.5" y="1.5" width="597" height="417" rx="25" fill="none" ${ln()}/></svg>`;
+  }
   function roomSVG() {
+    if (scene === 'berg') return bergSVG();
     const R = room();
     let o = `<svg class="room-svg" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="room-clip"><rect width="600" height="420" rx="26"/></clipPath></defs><g clip-path="url(#room-clip)">
       <rect width="600" height="420" fill="#FFF1DC"/>${Array.from({ length: 15 }, (_, i) => `<rect x="${i * 40 + 10}" width="18" height="284" fill="#FCE6C6"/>`).join('')}
       <rect y="284" width="600" height="136" fill="#E6C291"/><path d="M0 322H600M0 362H600M0 402H600M90 290v32M260 322v40M470 290v32M150 362v40M400 362v40M560 322v40" stroke="#D3AB74" stroke-width="2.5"/>
       <rect x="-4" y="276" width="608" height="12" fill="#F8EAD2" ${ln(2.5)}/>`;
-    for (const s of ORDER) {
-      const id = previewOf(s) || R.place[s], box = SLOTS[s].box, hb = SLOTS[s].hint || box;
-      if (id && BY[id]) o += `<g class="room-slot${id === sel ? ' room-prev' : ''}" data-slot="${s}">${BY[id].svg}<rect x="${box[0]}" y="${box[1]}" width="${box[2]}" height="${box[3]}" fill="transparent"/></g>`;
-      else if (!SLOTS[s].opt) {
-        const [x, y, w, h] = hb, cx = x + w / 2, cy = y + h / 2;
-        const shape = SLOTS[s].round ? `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2 - 6}" ry="${h / 2 - 8}"/>` : `<rect x="${x + 6}" y="${y + 6}" width="${w - 12}" height="${h - 12}" rx="14"/>`;
-        o += `<g class="room-slot room-empty" data-slot="${s}">${shape}<circle cx="${cx}" cy="${cy}" r="13"/><path d="M${cx - 6} ${cy}h12M${cx} ${cy - 6}v12"/></g>`;
-      }
-    }
+    o += slotsSVG(ORDER);
     o += mimiSVG('room-mimi').replace('<svg ', '<svg x="235" y="186" width="150" height="162" ');
     for (const f of FORDER) {
       const id = previewOf(f) || R.place[f], [x, y, w, h] = FSLOTS[f].box, dx = FSLOTS[f].dx || 0;
@@ -308,18 +408,24 @@
       ${sel === x.id ? `<button class="room-buy">${I.check} Kaufen</button>` : ''}
       ${on ? `<span class="room-bd">${I.check}</span>` : ''}</div>`;
   }
+  const SKI_PRICE = 2;   // 리프트 표 한 장
+  const SKI_IC = `<svg class="room-ski" viewBox="0 0 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 34L18 12L26 23L31 17L41 34Z" fill="#DDEBFA" stroke="${K}" stroke-width="2.4"/><path d="M18 12l-5 8 5-1 3 3 3-3z" fill="#fff" stroke="${K}" stroke-width="1.6"/><path d="M6 40H33Q38 40 40 36" stroke="${RED}" stroke-width="3.4"/></svg>`;
   function shopHTML() {
-    return `<div class="room-tabs">${CATS.map(([k, de, ko]) => `<button class="room-tab${tab === k ? ' on' : ''}" data-tab="${k}">${de}<small class="ko">${ko}</small></button>`).join('')}</div>
+    const R = room(), left = window.skiLeft ? skiLeft() : 0, md = R.medals || {};
+    const ride = scene === 'berg' ? `<button class="room-ride chunky${left ? '' : ' none'}">${SKI_IC}<span class="t"><b>Ski fahren</b><small class="ko">${left ? `리프트 표 · 오늘 ${left}번 더` : '오늘은 다 탔어요. 내일 또!'}</small></span>${left ? `<span class="room-price">${cheeseIcon()}${SKI_PRICE}</span>` : ''}</button>${md.g || md.s || md.b ? `<div class="room-medals">${[['g', '#FFC531'], ['s', '#C9D3DE'], ['b', '#D79A63']].filter(([k]) => md[k]).map(([k, c]) => `<span><i style="background:${c}"></i>${md[k]}</span>`).join('')}</div>` : ''}` : '';
+    return `${ride}<div class="room-tabs">${CATS.filter(c => TABS[scene].includes(c[0])).map(([k, de, ko]) => `<button class="room-tab${tab === k ? ' on' : ''}" data-tab="${k}">${de}<small class="ko">${ko}</small></button>`).join('')}</div>
       <div class="room-grid">${ITEMS.filter(x => tabOf(x) === tab).map(cardHTML).join('')}</div>`;
   }
 
   /* ── 화면 ── */
-  function mimiRoom() {
+  function mimiRoom(to) {
     css();
     const R = room(), tok = NAV;
-    sel = null;
+    scene = to === 'berg' ? 'berg' : 'zimmer'; sel = null;
+    if (!TABS[scene].includes(tab)) tab = TABS[scene][0];
+    const berg = scene === 'berg';
     app.innerHTML = `<div class="scr room-scr">
-      <div class="top"><button class="back">${I.back}</button><h1 class="room-h">Mimis Zimmer <small class="ko">미미 방 꾸미기</small></h1><span class="sp"></span><span class="room-cheese">${cheeseIcon()}<b>${R.cheese}</b></span></div>
+      <div class="top"><button class="back">${I.back}</button><h1 class="room-h">${berg ? 'Mimis Skiberg <small class="ko">미미 스키장</small>' : 'Mimis Zimmer <small class="ko">미미 방 꾸미기</small>'}</h1><span class="sp"></span><button class="room-go chunky" aria-label="${berg ? 'Zimmer' : 'Skiberg'}">${berg ? roomIcon : SKI_IC}<b>${berg ? 'Zimmer' : 'Skiberg'}</b></button><span class="room-cheese">${cheeseIcon()}<b>${R.cheese}</b></span></div>
       <div class="room-main"><div class="room-view"><div class="room-box"></div></div><div class="room-shop"></div></div></div>`;
     const box = app.querySelector('.room-box'), shop = app.querySelector('.room-shop'), cnt = app.querySelector('.room-cheese');
     const drawRoom = () => { box.innerHTML = roomSVG(); };
@@ -329,6 +435,7 @@
     all();
     cleanups.push(() => { sel = null; });
     app.querySelector('.back').onclick = () => go(home);
+    app.querySelector('.room-go').onclick = () => { SFX.ok(); go(mimiRoom, berg ? 'zimmer' : 'berg'); };
 
     const missing = n => n === 1 ? 'Dir fehlt noch ein Stück Käse.' : `Dir fehlen noch ${n} Stück Käse.`;
     function buy(x) {
@@ -350,6 +457,12 @@
     }
 
     shop.addEventListener('click', e => {
+      if (e.target.closest('.room-ride')) {
+        const R = room();
+        if (!skiLeft()) { SFX.tap(); say('Für heute ist der Lift zu. Morgen fahren wir wieder!'); return; }
+        if (R.cheese < SKI_PRICE) { SFX.no(); drawCnt('room-shake'); say(missing(SKI_PRICE - R.cheese), 200, 'Übe weiter, dann bekommst du mehr!'); return; }
+        R.cheese -= SKI_PRICE; R.ski.n++; save(); SFX.tada(); go(skiRun); return;
+      }
       const t = e.target.closest('.room-tab');
       if (t) { if (t.dataset.tab !== tab) { tab = t.dataset.tab; sel = null; SFX.tap(); all(); say(CATS.find(c => c[0] === tab)[1]); } return; }
       const c = e.target.closest('.room-card'); if (!c) return;
@@ -361,6 +474,7 @@
       say(`${ein(x)}!`, 200, `Das kostet ${x.p} Stück Käse.`);
     });
     box.addEventListener('click', e => {
+      if (berg && e.target.closest('.room-mimi')) { SFX.ok(); say(rnd(['Juhu, so viel Schnee!', 'Fahren wir Ski?', 'Brr, ist das kalt!', 'Ich liebe den Winter!'])); return; }
       if (e.target.closest('.room-mimi')) { SFX.ok(); say(rnd(['Piep! Hier wohne ich!', 'Danke, Davin!', 'Mein Zimmer wird so schön!', 'Ich mag Käse!'])); return; }
       const fr = e.target.closest('.room-friend');
       if (fr) {
@@ -369,15 +483,20 @@
         SFX.ok(); say(x.hi); return;
       }
       const g = e.target.closest('.room-slot'); if (!g) return;
-      const s = g.dataset.slot, cat = SLOTS[s].cat;
+      const s = g.dataset.slot, cat = ALLS[s].cat;
       const has = t => ITEMS.some(x => x.slot === s && tabOf(x) === t);
       if (!has(tab) || sel) { tab = has(tab) ? tab : has(cat) ? cat : tabOf(ITEMS.find(x => x.slot === s)); sel = null; all(); }
-      SFX.tap(); say(`${SLOTS[s].de}.`, 200, 'Such dir etwas aus!');
+      SFX.tap(); say(`${ALLS[s].de}.`, 200, 'Such dir etwas aus!');
       const cards = [...shop.querySelectorAll(`.room-card[data-slot="${s}"]`)];
       if (cards[0]) cards[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       cards.forEach(k => { k.classList.remove('room-wig'); void k.offsetWidth; k.classList.add('room-wig'); });
     });
 
+    if (berg) {
+      const neu = !R.seenBerg; R.seenBerg = 1; save();
+      later(tok, () => neu ? say('Willkommen auf Mimis Skiberg! Mit Käse kannst du den Berg schmücken und Ski fahren.') : say(rnd(['Juhu, so viel Schnee!', 'Fahren wir Ski?'])), 300);
+      return;
+    }
     const first = !R.seen; R.seen = 1; save();
     const have = n => n === 1 ? 'Du hast ein Stück Käse.' : n <= 40 ? `Du hast ${n} Stück Käse.` : 'Du hast ganz viel Käse!';
     later(tok, () => first ? say('Das ist Mimis Zimmer! Für jede Übung bekommst du Käse. Mit dem Käse kannst du Sachen für Mimi kaufen.')
@@ -400,7 +519,26 @@
 .room-earn .room-ch { width: 42px; height: 36px; }
 .room-earn small { font-size: 13px; color: var(--mute); font-weight: 500; }
 @keyframes room-pop { from { transform: scale(0); opacity: 0; } }
+.room-full { background: var(--soft); border-color: var(--line); font-size: 21px; }
 .room-scr { gap: 14px; }
+.room-go { display: flex; align-items: center; gap: 8px; min-height: 54px; padding: 4px 16px 4px 10px; margin-right: 12px; font-weight: 700; font-size: 19px; }
+.room-go svg { width: 36px; height: 36px; }
+.room-ride { display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 12px; background: #E3F0FD; border-color: #9CC6F2; box-shadow: 0 5px 0 #7FB0E3; text-align: left; flex: none; }
+.room-ride:active { transform: translateY(4px); box-shadow: 0 1px 0 #7FB0E3; }
+.room-ride .room-ski { width: 52px; height: 52px; flex: none; }
+.room-ride .t { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
+.room-ride .t b { font-size: 24px; }
+.room-ride .t small { font-size: 13px; color: #5C7690; }
+.room-ride .room-price { font-size: 24px; }
+.room-ride.none { filter: saturate(.35); }
+.room-medals { display: flex; gap: 16px; justify-content: center; font-weight: 700; font-size: 18px; flex: none; }
+.room-medals span { display: flex; align-items: center; gap: 6px; }
+.room-medals i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid ${K}; }
+.room-berg .room-empty { stroke: #8FB2D6; }
+.room-berg .room-empty path { stroke: #6D95BD; }
+.room-flakes { pointer-events: none; animation: room-snow 14s linear infinite; }
+@keyframes room-snow { from { transform: translateY(0); } to { transform: translateY(420px); } }
+@media (max-width: 800px) { .room-h small { display: none; } .room-h { font-size: 26px; } }
 .room-h { margin: 0; font-size: 30px; font-weight: 700; }
 .room-h small { font-size: 15px; color: var(--mute); margin-left: 6px; font-weight: 500; }
 .room-main { flex: 1; min-height: 0; display: flex; gap: 18px; }
@@ -422,7 +560,7 @@
 @keyframes room-hop { 35% { transform: translateY(-16px) scale(1.04); } 70% { transform: translateY(0) scale(1.06, .94); } }
 .room-tab small { font-size: 12px; color: var(--mute); }
 .room-tab.on { background: var(--sun-soft); border-color: var(--sun); }
-.room-grid { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 14px 12px; padding: 6px 4px 12px; align-content: start; }
+.room-grid { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 14px 12px; padding: 6px 4px 12px; align-content: start; }
 .room-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px 10px; cursor: pointer; }
 .room-ic { width: 92px; height: 72px; overflow: visible; }
 .room-card .nm { font-size: 16px; font-weight: 600; text-align: center; line-height: 1.1; margin-top: 2px; }
@@ -449,5 +587,7 @@
     document.head.append(st);
   }
 
-  Object.assign(window, { addCheese, cheeseHTML, roomButton, mimiRoom, mimiAccessories });
+  function skiLeft() { const R = room(); if (!R.ski || R.ski.d !== today()) R.ski = { d: today(), n: 0 }; return Math.max(0, 3 - R.ski.n); }   // 하루 3번
+
+  Object.assign(window, { cheeseFull, cheeseFullHTML, skiLeft, SKI_PRICE, addCheese, cheeseHTML, roomButton, mimiRoom, mimiAccessories });
 })();

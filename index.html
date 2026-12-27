@@ -1624,19 +1624,21 @@ async function runAct(id, after, n, tag, _, from) {
   if (after) after(good, n); else result(A, good, n, from);
 }
 // 치즈: 활동 하나 60% 이상 +1, 다 맞으면 +2 (Mimi 방에서 씀)
-const earn = (good, n) => typeof addCheese === 'function' ? addCheese(good === n ? 2 : good >= n * .6 ? 1 : 0) : 0;
+// 자유 놀이는 하루 상한까지, 오늘의 복습 첫 번째는 늘 받음 (addCheese의 always)
+const earn = (good, n, always) => typeof addCheese === 'function' ? addCheese(good === n ? 2 : good >= n * .6 ? 1 : 0, always) : 0;
 function result(A, good, n, from) {
   const tok = NAV, ch = earn(good, n);
   const stars = good === n ? 3 : good >= n * .6 ? 2 : 1;
+  const full = !ch && stars >= 2 && typeof cheeseFull === 'function' && cheeseFull();
   app.innerHTML = `<div class="scr ${gOf(A)}"><main class="stage res">
     ${mimiSVG()}
     <div class="big">${starRow(stars, 3)}</div>
     <h2>${stars === 3 ? 'Super gemacht!' : stars === 2 ? 'Gut gemacht!' : 'Weiter üben!'}</h2>
     <p>${good} von ${n} beim ersten Mal richtig</p>
-    ${ch && typeof cheeseHTML === 'function' ? cheeseHTML(ch) : ''}
+    ${ch && typeof cheeseHTML === 'function' ? cheeseHTML(ch) : full ? cheeseFullHTML() : ''}
     <div class="rowbtns"><button class="btn b-again">${I.undo} Noch einmal</button><button class="btn main b-home">${I.check} Fertig</button></div></main></div>`;
   SFX.tada(); if (stars >= 2) confetti(stars === 3 ? 60 : 30);
-  later(tok, () => say(stars === 3 ? 'Super gemacht, Davin!' : stars === 2 ? 'Gut gemacht, Davin!' : 'Du übst toll. Weiter so!'), 300);
+  later(tok, () => say(stars === 3 ? 'Super gemacht, Davin!' : stars === 2 ? 'Gut gemacht, Davin!' : 'Du übst toll. Weiter so!', ...(full ? [300, 'Dein Käsekorb ist voll. Morgen gibt es neuen Käse!'] : [])), 300);
   app.querySelector('.b-again').onclick = () => go(runAct, A.id, null, null, null, from);
   app.querySelector('.b-home').onclick = () => from ? go(topicScr, from) : go(home);
 }
@@ -1648,11 +1650,11 @@ function dailyStep() {
     <p>Station ${D.done + 1} von ${D.plan.length}</p>
     <div class="nextic pop">${ICONS[p.a]}</div><div class="next">${A.de}</div></main></div>`;
   say(A.de);
-  later(tok, () => runAct(p.a, (good, n) => { D.done++; earn(good, n); save(); go(dailyStep); }, p.n, `Heute ${D.done + 1}/${D.plan.length}`), 1600);
+  later(tok, () => runAct(p.a, (good, n) => { D.done++; earn(good, n, !(S.log[today()] || {}).day); save(); go(dailyStep); }, p.n, `Heute ${D.done + 1}/${D.plan.length}`), 1600);
 }
 function dailyDone() {
   const L = S.log[today()] || (S.log[today()] = { n: 0, ok: 0 });
-  const fresh = !L.day; L.day = 1; if (fresh) { S.stars += 5; if (typeof addCheese === 'function') addCheese(3); } save();
+  const fresh = !L.day; L.day = 1; if (fresh) { S.stars += 5; if (typeof addCheese === 'function') addCheese(3, true); } save();
   const tok = NAV, s = streak();
   app.innerHTML = `<div class="scr"><main class="stage res">
     ${mimiSVG()}<div class="big">${I.star}${I.star}${I.star}</div><h2>Für heute geschafft!</h2>
@@ -1755,6 +1757,8 @@ function parent() {
       <section class="card"><h2>소리</h2><p class="d">앱에 들어 있는 독일어 녹음(신경망 음성 Thorsten)으로 읽어 줘요. 녹음이 없는 문장만 아이패드 음성으로 읽어요. 아래 ‘목소리’는 그때 쓰는 아이패드 음성이에요.</p>
         <div class="tg"><div class="n"><b>빠르기</b></div><input type="range" class="rate" min=".6" max="1.1" step=".05" value="${S.rate}"><button class="pbtn test">들어 보기</button></div>
         <div class="tg"><div class="n"><b>목소리</b></div><select class="voice"><option value="">자동</option>${voices.map(v => `<option ${v.name === S.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></section>
+      <section class="card"><h2>치즈</h2><p class="d">오늘의 복습 치즈는 하루 한 번 늘 받아요 (4묶음이면 최대 11개). 아래는 그 밖에 자유롭게 놀 때 하루에 모을 수 있는 치즈예요. 별은 제한 없이 받아요.</p>
+        <div class="tg" style="border-top:0"><div class="n"><b>자유 놀이 치즈</b><small>하루 최대</small></div><div class="seg cmax">${[[3, '3개'], [5, '5개'], [10, '10개'], [0, '제한 없음']].map(([k, t]) => `<button data-k="${k}" class="${(S.cheeseMax === undefined ? 5 : S.cheeseMax) === k ? 'on' : ''}">${t}</button>`).join('')}</div></div></section>
       <section class="card"><h2>쓰기</h2>
         <div class="tg" style="border-top:0"><div class="n"><b>애플펜슬 모드</b><small>펜으로만 쓰고 손바닥·손가락은 무시해요. 선이 조금 가늘어져요.</small></div><button class="sw pen ${S.pen ? 'on' : ''}"></button></div></section>
       <section class="card"><h2>기록 백업</h2><p class="d">배운 글자·설정·별·치즈·Mimi 방까지 모두 파일 하나로 저장해요. 새 아이패드로 옮기거나 앱을 지우기 전에 쓰세요.</p>
@@ -1769,6 +1773,7 @@ function parent() {
   q('.addw').onchange = e => { const v = e.target.value.trim(); if (v && !S.weak.includes(v)) { S.weak.push(v); save(); } re(); };
   app.querySelectorAll('.sw[data-t]').forEach(b => b.onclick = () => { const t = b.dataset.t; S.focus[t] = S.focus[t] ? 0 : 1; S.day = null; save(); b.classList.toggle('on'); });
   app.querySelectorAll('.blocks button').forEach(b => b.onclick = () => { S.blocks = +b.dataset.k; S.day = null; save(); app.querySelectorAll('.blocks button').forEach(x => x.classList.toggle('on', x === b)); });
+  app.querySelectorAll('.cmax button').forEach(b => b.onclick = () => { S.cheeseMax = +b.dataset.k; save(); app.querySelectorAll('.cmax button').forEach(x => x.classList.toggle('on', x === b)); });
   q('.sw.pen').onclick = e => { S.pen = !S.pen; save(); e.currentTarget.classList.toggle('on', S.pen); };
   q('.exp').onclick = () => exportBackup();
   q('.imp').onchange = e => { const f0 = e.target.files[0]; if (f0) importBackup(f0); e.target.value = ''; };
@@ -1785,5 +1790,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 <script src="deutsch2.js"></script>
 <script src="mathe2.js"></script>
 <script src="room.js"></script>
+<script src="ski.js"></script>
 </body>
 </html>
